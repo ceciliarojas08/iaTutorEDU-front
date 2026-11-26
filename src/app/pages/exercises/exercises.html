@@ -1,0 +1,423 @@
+
+<div class="exercises-page">
+
+  <!-- ENCABEZADO -->
+  <section class="page-intro">
+
+    <div>
+      <span class="page-eyebrow">PRACTICA Y REFUERZA</span>
+
+      <h1>Mis ejercicios <span>✦</span></h1>
+
+      <p>
+        Fortalece tus conocimientos mediante actividades adaptadas
+        a tus necesidades.
+      </p>
+    </div>
+
+    <div class="practice-status">
+      <span class="status-dot"></span>
+      Espacio de práctica
+    </div>
+
+  </section>
+
+
+  <!-- RESUMEN -->
+  <section class="stats-grid">
+
+    <article class="stat-card">
+
+      <div class="stat-icon purple-stat">▤</div>
+
+      <span>EJERCICIOS GENERADOS</span>
+
+      <strong>{{ totalCount() }}</strong>
+
+      <small>En esta práctica</small>
+
+    </article>
+
+
+    <article class="stat-card">
+
+      <div class="stat-icon green-stat">✓</div>
+
+      <span>RESPUESTAS REGISTRADAS</span>
+
+      <strong>{{ answeredCount() }}</strong>
+
+      <small>Ejercicios contestados</small>
+
+    </article>
+
+
+    <article class="stat-card">
+
+      <div class="stat-icon blue-stat">◒</div>
+
+      <span>AVANCE DE LA PRÁCTICA</span>
+
+      <strong>{{ completionPercentage() }}%</strong>
+
+      <div class="stats-progress">
+        <div [style.width.%]="completionPercentage()"></div>
+      </div>
+
+    </article>
+
+  </section>
+
+
+  <!-- CONFIGURADOR -->
+  <section class="generator-panel">
+
+    <div class="panel-heading">
+
+      <div class="generator-heading-icon">✧</div>
+
+      <div>
+        <h2>Configura tu práctica</h2>
+        <p>Personaliza los ejercicios que deseas realizar.</p>
+      </div>
+
+    </div>
+
+
+    <div class="generator-fields">
+
+      <!-- MATERIA -->
+      <div class="field-group">
+
+        <label for="subject">Materia</label>
+
+        <select
+          id="subject"
+          [value]="selectedSubject()"
+          (change)="updateSubject($event)">
+
+          @for (subject of subjects; track subject) {
+            <option [value]="subject">{{ subject }}</option>
+          }
+
+        </select>
+
+      </div>
+
+
+      <!-- TEMA -->
+      <div class="field-group">
+
+        <label for="topic">Tema que deseas practicar</label>
+
+        <input
+          id="topic"
+          type="text"
+          maxlength="120"
+          [value]="topic()"
+          (input)="updateTopic($event)"
+          placeholder="Ej. Límites y continuidad">
+
+      </div>
+
+    </div>
+
+
+    <!-- DIFICULTAD -->
+    <div class="configuration-section">
+
+      <label>Nivel de dificultad</label>
+
+      <div class="difficulty-options">
+
+        <button
+          type="button"
+          class="difficulty-option basic"
+          [class.selected]="difficulty() === 'Básica'"
+          (click)="setDifficulty('Básica')">
+
+          <span>○</span>
+          <strong>Básica</strong>
+          <small>Conceptos fundamentales</small>
+
+        </button>
+
+
+        <button
+          type="button"
+          class="difficulty-option intermediate"
+          [class.selected]="difficulty() === 'Intermedia'"
+          (click)="setDifficulty('Intermedia')">
+
+          <span>◉</span>
+          <strong>Intermedia</strong>
+          <small>Aplicación de conocimientos</small>
+
+        </button>
+
+
+        <button
+          type="button"
+          class="difficulty-option advanced"
+          [class.selected]="difficulty() === 'Avanzada'"
+          (click)="setDifficulty('Avanzada')">
+
+          <span>◆</span>
+          <strong>Avanzada</strong>
+          <small>Resolución de problemas</small>
+
+        </button>
+
+      </div>
+
+    </div>
+
+
+    <!-- CANTIDAD -->
+    <div class="quantity-section">
+
+      <div>
+        <label for="quantity">Cantidad de ejercicios</label>
+
+        <p>Selecciona entre 3 y 10 ejercicios.</p>
+      </div>
+
+      <div class="quantity-control">
+
+        <input
+          id="quantity"
+          type="range"
+          min="3"
+          max="10"
+          step="1"
+          [value]="quantity()"
+          (input)="updateQuantity($event)">
+
+        <strong>{{ quantity() }}</strong>
+
+      </div>
+
+    </div>
+
+
+    @if (feedback()) {
+      <div class="form-feedback">
+        {{ feedback() }}
+      </div>
+    }
+
+
+    <div class="generator-actions">
+
+      <span class="demo-notice">
+        ✦ Generación de demostración
+      </span>
+
+      <button
+        type="button"
+        class="generate-button"
+        (click)="generateExercises()">
+
+        <span>✦</span>
+        Generar ejercicios
+
+      </button>
+
+    </div>
+
+  </section>
+
+
+  <!-- RESULTADOS -->
+  @if (generated()) {
+
+    <section class="results-section">
+
+      <div class="results-heading">
+
+        <div>
+          <span class="page-eyebrow">TU PRÁCTICA</span>
+
+          <h2>Ejercicios generados</h2>
+
+          <p>
+            {{ selectedSubject() }} · {{ topic() }}
+          </p>
+        </div>
+
+
+        <button
+          type="button"
+          class="reset-button"
+          (click)="resetExercises()">
+
+          + Nueva práctica
+
+        </button>
+
+      </div>
+
+
+      <div class="practice-summary">
+
+        <div>
+          <span>Materia</span>
+          <strong>{{ selectedSubject() }}</strong>
+        </div>
+
+        <div>
+          <span>Dificultad</span>
+          <strong>{{ difficulty() }}</strong>
+        </div>
+
+        <div>
+          <span>Ejercicios</span>
+          <strong>{{ totalCount() }}</strong>
+        </div>
+
+      </div>
+
+
+      <div class="exercise-list">
+
+        @for (exercise of exercises(); track exercise.id) {
+
+          <article class="exercise-card">
+
+            <div class="exercise-card-header">
+
+              <div class="exercise-number">
+                {{ exercise.title }}
+              </div>
+
+              <span
+                class="difficulty-badge"
+                [class]="exercise.difficulty.toLowerCase()">
+
+                {{ exercise.difficulty }}
+
+              </span>
+
+              @if (exercise.submitted) {
+
+                <span class="answered-badge">
+                  ✓ Registrado
+                </span>
+
+              }
+
+            </div>
+
+
+            <div class="exercise-statement">
+
+              <span>INSTRUCCIONES</span>
+
+              <p>{{ exercise.instruction }}</p>
+
+            </div>
+
+
+            <div class="answer-section">
+
+              <label [for]="'answer-' + exercise.id">
+                Tu respuesta
+              </label>
+
+              <textarea
+                [id]="'answer-' + exercise.id"
+                rows="3"
+                maxlength="2000"
+                [value]="exercise.answer"
+                (input)="updateAnswer(exercise.id, $event)"
+                placeholder="Escribe aquí tu procedimiento o respuesta...">
+              </textarea>
+
+              <div class="answer-actions">
+
+                <span class="answer-status">
+
+                  @if (exercise.submitted) {
+                    Respuesta registrada
+                  } @else {
+                    {{ exercise.answer.length }}/2000 caracteres
+                  }
+
+                </span>
+
+                <button
+                  type="button"
+                  class="submit-answer-button"
+                  [disabled]="!exercise.answer.trim()"
+                  (click)="submitAnswer(exercise.id)">
+
+                  Registrar respuesta
+
+                </button>
+
+              </div>
+
+            </div>
+
+          </article>
+
+        }
+
+      </div>
+
+
+      <div class="results-note">
+        <span>ⓘ</span>
+        Las respuestas se registran localmente. La evaluación automática
+        estará disponible cuando se integre el servicio de inteligencia artificial.
+      </div>
+
+    </section>
+
+  } @else {
+
+    <!-- ESTADO INICIAL -->
+    <section class="empty-practice">
+
+      <div class="empty-practice-icon">✧</div>
+
+      <span class="page-eyebrow">TU SIGUIENTE RETO</span>
+
+      <h2>¿Listo para poner a prueba tus conocimientos?</h2>
+
+      <p>
+        Configura tu práctica y genera ejercicios para reforzar
+        los temas que estás estudiando.
+      </p>
+
+      <div class="empty-benefits">
+
+        <div>
+          <span>01</span>
+          <strong>Elige tu materia</strong>
+        </div>
+
+        <div>
+          <span>02</span>
+          <strong>Define la dificultad</strong>
+        </div>
+
+        <div>
+          <span>03</span>
+          <strong>Comienza a practicar</strong>
+        </div>
+
+      </div>
+
+    </section>
+
+  }
+
+
+  <!-- PIE DE PÁGINA -->
+  <footer class="exercises-footer">
+    <span>iaTutorEDU · Práctica académica</span>
+    <span>Aprender también es practicar.</span>
+  </footer>
+
+</div>

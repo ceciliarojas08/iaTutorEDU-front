@@ -1,0 +1,576 @@
+
+<div class="evaluations-page">
+
+  <!-- ================================= -->
+  <!-- CATÁLOGO DE EVALUACIONES          -->
+  <!-- ================================= -->
+
+  @if (view() === 'catalog') {
+
+    <section class="page-intro">
+
+      <div>
+        <span class="page-eyebrow">
+          COMPRUEBA LO QUE HAS APRENDIDO
+        </span>
+
+        <h1>Mis evaluaciones <span>✦</span></h1>
+
+        <p>
+          Pon a prueba tus conocimientos y recibe retroalimentación
+          sobre tu aprendizaje.
+        </p>
+      </div>
+
+      <div class="evaluation-status">
+        <span class="status-dot"></span>
+        Evaluaciones de demostración
+      </div>
+
+    </section>
+
+
+    <!-- RESUMEN -->
+
+    <section class="evaluation-stats">
+
+      <article class="stat-card">
+        <div class="stat-icon purple">▤</div>
+        <span>EVALUACIONES DISPONIBLES</span>
+        <strong>{{ evaluations.length }}</strong>
+        <small>Cuestionarios de demostración</small>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-icon blue">☑</div>
+        <span>PREGUNTAS POR EVALUACIÓN</span>
+        <strong>4</strong>
+        <small>Preguntas de opción múltiple</small>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-icon green">◷</div>
+        <span>MODALIDAD</span>
+        <strong>Libre</strong>
+        <small>Responde a tu propio ritmo</small>
+      </article>
+
+    </section>
+
+
+    <!-- LISTADO -->
+
+    <section class="evaluation-catalog">
+
+      <div class="section-heading">
+        <div>
+          <h2>Evaluaciones disponibles</h2>
+          <p>Selecciona una asignatura para comenzar.</p>
+        </div>
+      </div>
+
+
+      <div class="evaluation-grid">
+
+        @for (evaluation of evaluations; track evaluation.id) {
+
+          <article class="evaluation-card">
+
+            <div class="evaluation-card-top">
+
+              <div
+                class="evaluation-icon"
+                [class]="evaluation.id">
+
+                {{ getEvaluationIcon(evaluation.id) }}
+
+              </div>
+
+              <span
+                class="difficulty-badge"
+                [class]="evaluation.difficulty.toLowerCase()">
+
+                {{ evaluation.difficulty }}
+
+              </span>
+
+            </div>
+
+
+            <span class="evaluation-subject">
+              {{ evaluation.subject }}
+            </span>
+
+            <h3>{{ evaluation.title }}</h3>
+
+            <p>{{ evaluation.description }}</p>
+
+
+            <div class="evaluation-metadata">
+
+              <span>
+                ◷ {{ evaluation.duration }} minutos
+              </span>
+
+              <span>
+                ☑ {{ evaluation.questions.length }} preguntas
+              </span>
+
+            </div>
+
+
+            <button
+              type="button"
+              class="start-button"
+              (click)="startEvaluation(evaluation.id)">
+
+              Comenzar evaluación
+              <span>→</span>
+
+            </button>
+
+          </article>
+
+        }
+
+      </div>
+
+    </section>
+
+
+    <div class="evaluation-note">
+      <span>ⓘ</span>
+
+      Las evaluaciones disponibles en esta versión contienen
+      preguntas de demostración. La generación mediante inteligencia
+      artificial se integrará posteriormente.
+    </div>
+
+  }
+
+
+  <!-- ================================= -->
+  <!-- EVALUACIÓN EN CURSO               -->
+  <!-- ================================= -->
+
+  @if (view() === 'quiz') {
+
+    @if (currentEvaluation(); as evaluation) {
+
+      <section class="quiz-topbar">
+
+        <button
+          type="button"
+          class="back-button"
+          (click)="returnToCatalog()">
+
+          ← Volver a evaluaciones
+
+        </button>
+
+        <span class="quiz-subject">
+          {{ evaluation.subject }}
+        </span>
+
+      </section>
+
+
+      <section class="quiz-heading">
+
+        <div>
+          <span class="page-eyebrow">
+            EVALUACIÓN EN CURSO
+          </span>
+
+          <h1>{{ evaluation.title }}</h1>
+
+          <p>{{ evaluation.description }}</p>
+        </div>
+
+        <div class="quiz-counter">
+          <strong>{{ currentQuestionIndex() + 1 }}</strong>
+          <span>de {{ totalQuestions() }} preguntas</span>
+        </div>
+
+      </section>
+
+
+      <!-- PROGRESO -->
+
+      <section class="quiz-progress-section">
+
+        <div class="quiz-progress-label">
+          <span>Progreso de la evaluación</span>
+          <strong>{{ questionProgress() }}%</strong>
+        </div>
+
+        <div class="quiz-progress-track">
+          <div [style.width.%]="questionProgress()"></div>
+        </div>
+
+
+        <div class="question-indicators">
+
+          @for (
+            question of evaluation.questions;
+            track question.id;
+            let i = $index
+          ) {
+
+            <span
+              class="question-indicator"
+              [class.current]="currentQuestionIndex() === i"
+              [class.answered]="answers()[question.id] !== undefined">
+
+              {{ i + 1 }}
+
+            </span>
+
+          }
+
+        </div>
+
+      </section>
+
+
+      <!-- PREGUNTA ACTUAL -->
+
+      @if (currentQuestion(); as question) {
+
+        <section class="question-card">
+
+          <div class="question-card-header">
+
+            <span class="question-label">
+              PREGUNTA {{ currentQuestionIndex() + 1 }}
+            </span>
+
+            <span class="question-type">
+              Opción múltiple
+            </span>
+
+          </div>
+
+
+          <h2>{{ question.prompt }}</h2>
+
+          <p class="question-instruction">
+            Selecciona una sola respuesta.
+          </p>
+
+
+          <!-- OPCIONES -->
+
+          <div class="answer-options">
+
+            @for (option of question.options; track option; let i = $index) {
+
+              <button
+                type="button"
+                class="answer-option"
+                [class.selected]="isSelected(question.id, i)"
+                [attr.aria-pressed]="isSelected(question.id, i)"
+                (click)="selectAnswer(question.id, i)">
+
+                <span class="option-letter">
+                  {{ letters[i] }}
+                </span>
+
+                <span class="option-text">
+                  {{ option }}
+                </span>
+
+                <span class="option-check">
+                  {{ isSelected(question.id, i) ? '✓' : '' }}
+                </span>
+
+              </button>
+
+            }
+
+          </div>
+
+
+          <!-- MENSAJE DE VALIDACIÓN -->
+
+          @if (feedback()) {
+
+            <div class="quiz-feedback">
+              <span>ⓘ</span>
+              {{ feedback() }}
+            </div>
+
+          }
+
+
+          <!-- BOTONES DE NAVEGACIÓN -->
+
+          <div class="quiz-navigation">
+
+            <button
+              type="button"
+              class="previous-button"
+              [disabled]="currentQuestionIndex() === 0"
+              (click)="previousQuestion()">
+
+              ← Pregunta anterior
+
+            </button>
+
+
+            @if (currentQuestionIndex() < totalQuestions() - 1) {
+
+              <button
+                type="button"
+                class="next-button"
+                [disabled]="answers()[question.id] === undefined"
+                (click)="nextQuestion()">
+
+                Siguiente pregunta →
+
+              </button>
+
+            } @else {
+
+              <button
+                type="button"
+                class="finish-button"
+                [disabled]="answeredCount() !== totalQuestions()"
+                (click)="submitEvaluation()">
+
+                Entregar evaluación ✓
+
+              </button>
+
+            }
+
+          </div>
+
+        </section>
+
+      }
+
+
+      <div class="quiz-footer">
+
+        <span>
+          {{ answeredCount() }} de
+          {{ totalQuestions() }} respuestas registradas
+        </span>
+
+        <span>
+          Completa todas las preguntas antes de entregar.
+        </span>
+
+      </div>
+
+    }
+
+  }
+
+
+  <!-- ================================= -->
+  <!-- RESULTADOS                        -->
+  <!-- ================================= -->
+
+  @if (view() === 'results') {
+
+    @if (currentEvaluation(); as evaluation) {
+
+      <section class="results-heading">
+
+        <span class="page-eyebrow">
+          RESULTADO DE TU EVALUACIÓN
+        </span>
+
+        <h1>¡Evaluación completada! <span>✦</span></h1>
+
+        <p>
+          Revisa tus resultados y consulta la retroalimentación
+          de cada pregunta.
+        </p>
+
+      </section>
+
+
+      <!-- CALIFICACIÓN -->
+
+      <section class="result-summary">
+
+        <div
+          class="score-circle"
+          [class.high-score]="score() >= 70">
+
+          <strong>{{ score() }}%</strong>
+
+          <span>Calificación</span>
+
+        </div>
+
+
+        <div class="score-information">
+
+          <span class="page-eyebrow">
+            TU RESULTADO
+          </span>
+
+          <h2>
+
+            @if (score() >= 90) {
+              ¡Excelente trabajo!
+            } @else if (score() >= 70) {
+              ¡Buen trabajo!
+            } @else {
+              Sigue practicando.
+            }
+
+          </h2>
+
+          <p>
+            Has respondido correctamente
+            {{ correctCount() }} de {{ totalQuestions() }} preguntas.
+          </p>
+
+
+          <div class="score-details">
+
+            <span class="correct-result">
+              ✓ {{ correctCount() }} correctas
+            </span>
+
+            <span class="incorrect-result">
+              ✕ {{ totalQuestions() - correctCount() }} incorrectas
+            </span>
+
+          </div>
+
+        </div>
+
+      </section>
+
+
+      <!-- REVISIÓN DE RESPUESTAS -->
+
+      <section class="review-section">
+
+        <div class="section-heading">
+
+          <div>
+            <h2>Revisión de respuestas</h2>
+
+            <p>
+              Consulta cuáles fueron correctas y revisa las explicaciones.
+            </p>
+          </div>
+
+        </div>
+
+
+        <div class="review-list">
+
+          @for (question of evaluation.questions; track question.id) {
+
+            <article
+              class="review-card"
+              [class.review-correct]="
+                answers()[question.id] === question.correctOption
+              "
+              [class.review-incorrect]="
+                answers()[question.id] !== question.correctOption
+              ">
+
+              <div class="review-header">
+
+                <strong>
+                  Pregunta {{ question.id }}
+                </strong>
+
+
+                @if (answers()[question.id] === question.correctOption) {
+
+                  <span class="review-status correct">
+                    ✓ Correcta
+                  </span>
+
+                } @else {
+
+                  <span class="review-status incorrect">
+                    ✕ Incorrecta
+                  </span>
+
+                }
+
+              </div>
+
+
+              <h3>{{ question.prompt }}</h3>
+
+
+              <div class="review-answer">
+
+                <span>Tu respuesta</span>
+
+                <p>{{ getAnswerText(question) }}</p>
+
+              </div>
+
+
+              @if (answers()[question.id] !== question.correctOption) {
+
+                <div class="review-answer correct-answer">
+
+                  <span>Respuesta correcta</span>
+
+                  <p>{{ getCorrectAnswerText(question) }}</p>
+
+                </div>
+
+              }
+
+
+              <div class="explanation-box">
+
+                <strong>Retroalimentación</strong>
+
+                <p>{{ question.explanation }}</p>
+
+              </div>
+
+            </article>
+
+          }
+
+        </div>
+
+      </section>
+
+
+      <!-- ACCIONES -->
+
+      <section class="result-actions">
+
+        <button
+          type="button"
+          class="catalog-button"
+          (click)="returnToCatalog()">
+
+          Volver a evaluaciones
+
+        </button>
+
+        <button
+          type="button"
+          class="retry-button"
+          (click)="retryEvaluation()">
+
+          ↻ Repetir evaluación
+
+        </button>
+
+      </section>
+
+    }
+
+  }
+
+</div>

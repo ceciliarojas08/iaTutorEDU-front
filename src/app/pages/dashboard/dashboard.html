@@ -1,0 +1,213 @@
+
+<div class="dashboard-page">
+
+  <!-- BIENVENIDA -->
+  <section class="welcome-section">
+
+    <div>
+      <span class="welcome-label">TU ESPACIO DE APRENDIZAJE</span>
+
+      <h1>¡Hola, {{firstName}}! <span>✦</span></h1>
+
+      <p>
+        Cada pequeño avance cuenta. ¿Qué vamos a aprender hoy?
+      </p>
+    </div>
+
+    <div class="welcome-decoration">
+      <div class="decoration-circle circle-one"></div>
+      <div class="decoration-circle circle-two"></div>
+      <div class="decoration-symbol">✧</div>
+    </div>
+
+  </section>
+
+
+  <!-- TARJETAS DE RESUMEN -->
+  <section class="summary-grid">
+
+    <article class="summary-card">
+
+      <div class="summary-top">
+        <div class="summary-icon purple">◒</div>
+        <span class="summary-tag">ACADÉMICO</span>
+      </div>
+
+      <p>Progreso general</p>
+      <h2>55<span>%</span></h2>
+
+      <div class="progress-track">
+        <div class="progress-fill" style="width: 55%"></div>
+      </div>
+
+      <small>Avance de demostración · consulta Mi progreso.</small>
+
+    </article>
+
+
+    <article class="summary-card">
+
+      <div class="summary-top">
+        <div class="summary-icon blue">▤</div>
+        <span class="summary-tag">APRENDIZAJE</span>
+      </div>
+
+      <p>Materias activas</p>
+      <h2>4</h2>
+
+      <small>Materias de ejemplo en tu plan.</small>
+
+    </article>
+
+
+    <article class="summary-card">
+
+      <div class="summary-top">
+        <div class="summary-icon orange">▦</div>
+        <span class="summary-tag">ASESORÍAS</span>
+      </div>
+
+      <p>Próximas tutorías</p>
+      <h2>{{reservations}}</h2>
+
+      <small>Sesiones programadas.</small>
+
+    </article>
+
+  </section>
+
+
+  <!-- ACCESOS RÁPIDOS -->
+  <section class="section-block">
+
+    <div class="section-heading">
+      <div>
+        <h2>¿En qué podemos ayudarte?</h2>
+        <p>Accede rápidamente a tus herramientas de aprendizaje.</p>
+      </div>
+    </div>
+
+    <div class="quick-actions-grid">
+
+      <a class="quick-card ai-card" routerLink="/tutor-ia">
+        <div class="quick-icon">✧</div>
+
+        <div class="quick-content">
+          <span class="quick-category">DISPONIBLE 24/7</span>
+          <h3>Tutor IA</h3>
+          <p>
+            Resuelve tus dudas y recibe explicaciones paso a paso.
+          </p>
+        </div>
+
+        <span class="quick-arrow">↗</span>
+      </a>
+
+
+      <a class="quick-card plan-card" routerLink="/plan-estudio">
+        <div class="quick-icon">▤</div>
+
+        <div class="quick-content">
+          <span class="quick-category">ORGANIZA TU TIEMPO</span>
+          <h3>Mi plan de estudio</h3>
+          <p>
+            Consulta tus materias y organiza tus actividades.
+          </p>
+        </div>
+
+        <span class="quick-arrow">↗</span>
+      </a>
+
+
+      <a class="quick-card exercise-card" routerLink="/ejercicios">
+        <div class="quick-icon">✎</div>
+
+        <div class="quick-content">
+          <span class="quick-category">PRACTICA</span>
+          <h3>Ejercicios y evaluaciones</h3>
+          <p>
+            Refuerza tus conocimientos y evalúa tu aprendizaje.
+          </p>
+        </div>
+
+        <span class="quick-arrow">↗</span>
+      </a>
+
+
+      <a class="quick-card tutor-card" routerLink="/reservar-tutoria">
+        <div class="quick-icon">♙</div>
+
+        <div class="quick-content">
+          <span class="quick-category">ATENCIÓN PERSONALIZADA</span>
+          <h3>Agenda una tutoría</h3>
+          <p>
+            Encuentra un tutor humano para recibir asesoría.
+          </p>
+        </div>
+
+        <span class="quick-arrow">↗</span>
+      </a>
+
+    </div>
+
+  </section>
+
+
+  <!-- ACTIVIDAD Y PRÓXIMAS TUTORÍAS -->
+  <section class="bottom-grid">
+
+    <article class="content-card">
+
+      <div class="section-heading">
+        <div>
+          <h2>Actividad académica</h2>
+          <p>Resumen de tus actividades recientes.</p>
+        </div>
+
+        <a class="view-link" routerLink="/progreso">Ver actividad →</a>
+      </div>
+
+      <div class="empty-state">
+        <div class="empty-icon">▤</div>
+
+        <strong>Consulta tus actividades de ejemplo</strong>
+
+        <p>
+          Revisa las prácticas y temas registrados en Mi progreso.
+        </p>
+      </div>
+
+    </article>
+
+
+    <article class="content-card">
+
+      <div class="section-heading">
+        <div>
+          <h2>Próximas tutorías</h2>
+          <p>Organiza tus sesiones de asesoría.</p>
+        </div>
+      </div>
+
+      <div class="empty-state">
+        <div class="empty-icon calendar-icon">▦</div>
+
+        <strong>{{reservations ? reservations + " reserva(s) de prueba" : "Sin sesiones programadas"}}</strong>
+
+        <p>
+          Consulta los detalles en Reservar tutoría.
+        </p>
+      </div>
+
+    </article>
+
+  </section>
+
+
+  <!-- PIE DE PÁGINA -->
+  <footer class="dashboard-footer">
+    <span>© 2026 iaTutorEDU</span>
+    <span>IA cuando quieras. Humanos cuando los necesites.</span>
+  </footer>
+
+</div>

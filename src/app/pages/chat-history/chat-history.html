@@ -1,0 +1,470 @@
+
+<div class="chat-history-page">
+
+  <!-- ENCABEZADO -->
+
+  <section class="page-intro">
+
+    <div>
+      <span class="page-eyebrow">TUS CONVERSACIONES</span>
+
+      <h1>Historial de chats <span>✦</span></h1>
+
+      <p>
+        Consulta tus conversaciones anteriores y continúa aprendiendo
+        con tu Tutor IA.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="new-chat-button"
+      (click)="startNewChat()">
+
+      <span>＋</span>
+      Nueva conversación
+
+    </button>
+
+  </section>
+
+
+  <!-- ESTADÍSTICAS -->
+
+  <section class="history-stats">
+
+    <article class="stat-card">
+
+      <div class="stat-icon purple">◷</div>
+
+      <span>CONVERSACIONES GUARDADAS</span>
+
+      <strong>{{ totalConversations() }}</strong>
+
+      <small>En tu historial</small>
+
+    </article>
+
+
+    <article class="stat-card">
+
+      <div class="stat-icon blue">▤</div>
+
+      <span>MENSAJES REGISTRADOS</span>
+
+      <strong>{{ totalMessages() }}</strong>
+
+      <small>Mensajes enviados al Tutor IA</small>
+
+    </article>
+
+
+    <article class="stat-card">
+
+      <div class="stat-icon green">⌕</div>
+
+      <span>RESULTADOS DE BÚSQUEDA</span>
+
+      <strong>{{ filteredConversations().length }}</strong>
+
+      <small>Conversaciones encontradas</small>
+
+    </article>
+
+  </section>
+
+
+  <!-- PANEL DEL HISTORIAL -->
+
+  <section class="history-panel">
+
+    <div class="history-panel-heading">
+
+      <div>
+        <h2>Tus conversaciones</h2>
+
+        <p>
+          Selecciona una conversación para retomarla.
+        </p>
+      </div>
+
+      <span class="count-label">
+        {{ totalConversations() }} chats
+      </span>
+
+    </div>
+
+
+    <!-- BUSCADOR -->
+
+    <div class="history-search">
+
+      <span class="search-icon">⌕</span>
+
+      <input
+        type="search"
+        placeholder="Buscar por título o contenido..."
+        [value]="searchTerm()"
+        (input)="updateSearch($event)">
+
+      @if (searchTerm()) {
+
+        <button
+          type="button"
+          class="clear-search-button"
+          (click)="clearSearch()"
+          aria-label="Limpiar búsqueda">
+
+          ×
+
+        </button>
+
+      }
+
+    </div>
+
+
+    @if (feedback()) {
+
+      <div class="history-feedback">
+        {{ feedback() }}
+      </div>
+
+    }
+
+
+    <!-- ESTADO SIN CONVERSACIONES -->
+
+    @if (conversations().length === 0) {
+
+      <div class="empty-history">
+
+        <div class="empty-history-icon">◷</div>
+
+        <h3>Aún no tienes conversaciones</h3>
+
+        <p>
+          Cuando comiences a utilizar el Tutor IA, tus conversaciones
+          aparecerán aquí.
+        </p>
+
+        <button
+          type="button"
+          class="empty-history-button"
+          (click)="startNewChat()">
+
+          Comenzar una conversación →
+
+        </button>
+
+      </div>
+
+    }
+
+
+    <!-- SIN RESULTADOS -->
+
+    @if (
+      conversations().length > 0 &&
+      filteredConversations().length === 0
+    ) {
+
+      <div class="empty-history">
+
+        <div class="empty-history-icon">⌕</div>
+
+        <h3>No encontramos conversaciones</h3>
+
+        <p>
+          Prueba con otro título o palabra clave.
+        </p>
+
+        <button
+          type="button"
+          class="empty-history-button"
+          (click)="clearSearch()">
+
+          Limpiar búsqueda
+
+        </button>
+
+      </div>
+
+    }
+
+
+    <!-- CONVERSACIONES DE HOY -->
+
+    @if (todayConversations().length > 0) {
+
+      <section class="conversation-group">
+
+        <div class="group-heading">
+
+          <span class="group-indicator"></span>
+
+          <h3>Hoy</h3>
+
+          <span>
+            {{ todayConversations().length }}
+          </span>
+
+        </div>
+
+
+        @for (
+          conversation of todayConversations();
+          track conversation.id
+        ) {
+
+          <article class="conversation-card">
+
+            <button
+              type="button"
+              class="conversation-open"
+              (click)="openConversation(conversation.id)">
+
+              <div class="conversation-icon">
+                ✧
+              </div>
+
+
+              <div class="conversation-content">
+
+                <strong>{{ conversation.title }}</strong>
+
+                <p>{{ getPreview(conversation) }}</p>
+
+                <div class="conversation-metadata">
+
+                  <span>
+                    {{ getMessageCount(conversation) }} mensajes
+                  </span>
+
+                  <span>·</span>
+
+                  <span>
+                    {{ formatDate(conversation.updatedAt) }}
+                  </span>
+
+                </div>
+
+              </div>
+
+              <span class="open-arrow">→</span>
+
+            </button>
+
+
+            <button
+              type="button"
+              class="delete-conversation-button"
+              (click)="deleteConversation(conversation.id)"
+              [attr.aria-label]="'Eliminar ' + conversation.title"
+              title="Eliminar conversación">
+
+              ×
+
+            </button>
+
+          </article>
+
+        }
+
+      </section>
+
+    }
+
+
+    <!-- CONVERSACIONES DE AYER -->
+
+    @if (yesterdayConversations().length > 0) {
+
+      <section class="conversation-group">
+
+        <div class="group-heading">
+
+          <span class="group-indicator yesterday"></span>
+
+          <h3>Ayer</h3>
+
+          <span>
+            {{ yesterdayConversations().length }}
+          </span>
+
+        </div>
+
+
+        @for (
+          conversation of yesterdayConversations();
+          track conversation.id
+        ) {
+
+          <article class="conversation-card">
+
+            <button
+              type="button"
+              class="conversation-open"
+              (click)="openConversation(conversation.id)">
+
+              <div class="conversation-icon">
+                ✧
+              </div>
+
+
+              <div class="conversation-content">
+
+                <strong>{{ conversation.title }}</strong>
+
+                <p>{{ getPreview(conversation) }}</p>
+
+                <div class="conversation-metadata">
+
+                  <span>
+                    {{ getMessageCount(conversation) }} mensajes
+                  </span>
+
+                  <span>·</span>
+
+                  <span>
+                    {{ formatDate(conversation.updatedAt) }}
+                  </span>
+
+                </div>
+
+              </div>
+
+              <span class="open-arrow">→</span>
+
+            </button>
+
+
+            <button
+              type="button"
+              class="delete-conversation-button"
+              (click)="deleteConversation(conversation.id)"
+              [attr.aria-label]="'Eliminar ' + conversation.title"
+              title="Eliminar conversación">
+
+              ×
+
+            </button>
+
+          </article>
+
+        }
+
+      </section>
+
+    }
+
+
+    <!-- CONVERSACIONES ANTERIORES -->
+
+    @if (olderConversations().length > 0) {
+
+      <section class="conversation-group">
+
+        <div class="group-heading">
+
+          <span class="group-indicator older"></span>
+
+          <h3>Anteriores</h3>
+
+          <span>
+            {{ olderConversations().length }}
+          </span>
+
+        </div>
+
+
+        @for (
+          conversation of olderConversations();
+          track conversation.id
+        ) {
+
+          <article class="conversation-card">
+
+            <button
+              type="button"
+              class="conversation-open"
+              (click)="openConversation(conversation.id)">
+
+              <div class="conversation-icon">
+                ✧
+              </div>
+
+
+              <div class="conversation-content">
+
+                <strong>{{ conversation.title }}</strong>
+
+                <p>{{ getPreview(conversation) }}</p>
+
+                <div class="conversation-metadata">
+
+                  <span>
+                    {{ getMessageCount(conversation) }} mensajes
+                  </span>
+
+                  <span>·</span>
+
+                  <span>
+                    {{ formatDate(conversation.updatedAt) }}
+                  </span>
+
+                </div>
+
+              </div>
+
+              <span class="open-arrow">→</span>
+
+            </button>
+
+
+            <button
+              type="button"
+              class="delete-conversation-button"
+              (click)="deleteConversation(conversation.id)"
+              [attr.aria-label]="'Eliminar ' + conversation.title"
+              title="Eliminar conversación">
+
+              ×
+
+            </button>
+
+          </article>
+
+        }
+
+      </section>
+
+    }
+
+  </section>
+
+
+  <!-- AVISO -->
+
+  <div class="history-notice">
+
+    <span>ⓘ</span>
+
+    El historial utiliza las conversaciones guardadas por el Tutor IA
+    en este navegador. La sincronización con la cuenta del estudiante
+    se realizará posteriormente mediante el backend.
+
+  </div>
+
+
+  <!-- PIE -->
+
+  <footer class="history-footer">
+
+    <span>iaTutorEDU · Historial de chats</span>
+
+    <span>Tus conversaciones, siempre a tu alcance.</span>
+
+  </footer>
+
+</div>

@@ -1,0 +1,255 @@
+
+<div class="support-page">
+
+  <section class="page-heading">
+    <div>
+      <span class="eyebrow">CENTRO DE AYUDA</span>
+      <h1>Ayuda y soporte</h1>
+      <p>
+        Encuentra respuestas a tus dudas y conoce cómo utilizar
+        las herramientas de iaTutorEDU.
+      </p>
+    </div>
+
+    <div class="heading-icon">
+      <span>?</span>
+    </div>
+  </section>
+
+  <section class="support-banner">
+    <div class="banner-icon">
+      <span>✦</span>
+    </div>
+
+    <div class="banner-content">
+      <h2>¿En qué podemos ayudarte?</h2>
+      <p>
+        Busca una pregunta frecuente o consulta las categorías
+        para encontrar información sobre la plataforma.
+      </p>
+    </div>
+
+    <div class="banner-decoration">?</div>
+  </section>
+
+  <section class="faq-section">
+
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">CONSULTA RÁPIDA</span>
+        <h2>Preguntas frecuentes</h2>
+        <p>Selecciona una categoría o busca un tema específico.</p>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <span class="search-icon">⌕</span>
+
+      <input
+        type="search"
+        placeholder="Buscar una pregunta..."
+        [value]="searchTerm()"
+        (input)="updateSearch($event)">
+
+      @if (searchTerm()) {
+        <button
+          type="button"
+          class="clear-search"
+          (click)="clearSearch()"
+          aria-label="Limpiar búsqueda">
+          ×
+        </button>
+      }
+    </div>
+
+    <div class="category-filters">
+      @for (category of categories; track category) {
+        <button
+          type="button"
+          class="category-button"
+          [class.active]="selectedCategory() === category"
+          (click)="selectCategory(category)">
+          {{ category }}
+        </button>
+      }
+    </div>
+
+    <div class="faq-list">
+
+      @for (faq of filteredFaqs(); track faq.id) {
+        <article
+          class="faq-item"
+          [class.expanded]="expandedFaqId() === faq.id">
+
+          <button
+            type="button"
+            class="faq-question"
+            [attr.aria-expanded]="expandedFaqId() === faq.id"
+            (click)="toggleFaq(faq.id)">
+
+            <div class="question-content">
+              <span class="question-category">
+                {{ faq.category }}
+              </span>
+
+              <strong>{{ faq.question }}</strong>
+            </div>
+
+            <span class="faq-arrow">
+              {{ expandedFaqId() === faq.id ? '−' : '+' }}
+            </span>
+          </button>
+
+          @if (expandedFaqId() === faq.id) {
+            <div class="faq-answer">
+              <p>{{ faq.answer }}</p>
+            </div>
+          }
+
+        </article>
+      } @empty {
+        <div class="empty-results">
+          <div class="empty-icon">⌕</div>
+          <h3>No encontramos resultados</h3>
+          <p>
+            Prueba con otras palabras o selecciona una categoría diferente.
+          </p>
+
+          <button
+            type="button"
+            class="reset-button"
+            (click)="clearSearch()">
+            Mostrar todas las preguntas
+          </button>
+        </div>
+      }
+
+    </div>
+
+  </section>
+
+  <section class="contact-section">
+
+    <div class="contact-intro">
+      <span class="eyebrow">ATENCIÓN AL ESTUDIANTE</span>
+      <h2>¿No encontraste lo que buscabas?</h2>
+      <p>
+        Describe tu duda o problema en el siguiente formulario.
+        El envío real se habilitará cuando se integre el servicio
+        de soporte.
+      </p>
+
+      <div class="contact-benefit">
+        <span class="benefit-icon">✉</span>
+        <div>
+          <strong>Cuéntanos qué necesitas</strong>
+          <p>Proporciona los detalles de tu consulta.</p>
+        </div>
+      </div>
+
+      <div class="contact-benefit">
+        <span class="benefit-icon">◷</span>
+        <div>
+          <strong>Seguimiento de solicitudes</strong>
+          <p>La gestión de solicitudes se incorporará posteriormente.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="contact-form-card">
+
+      <div class="form-heading">
+        <h3>Contactar a soporte</h3>
+        <p>Completa los siguientes campos.</p>
+      </div>
+
+      @if (confirmationMessage()) {
+        <div class="form-confirmation">
+          <span class="confirmation-icon">✓</span>
+          <p>{{ confirmationMessage() }}</p>
+
+          <button
+            type="button"
+            (click)="clearConfirmation()"
+            aria-label="Cerrar confirmación">
+            ×
+          </button>
+        </div>
+      }
+
+      <form (submit)="sendMessage($event)">
+
+        <div class="form-field">
+          <label for="support-name">Nombre</label>
+          <input
+            id="support-name"
+            name="name"
+            type="text"
+            placeholder="Escribe tu nombre"
+            required>
+        </div>
+
+        <div class="form-field">
+          <label for="support-email">Correo electrónico</label>
+          <input
+            id="support-email"
+            name="email"
+            type="email"
+            placeholder="ejemplo@correo.com"
+            required>
+        </div>
+
+        <div class="form-field">
+          <label for="support-category">Categoría de consulta</label>
+          <select
+            id="support-category"
+            name="category"
+            required
+            >
+            <option value="" disabled selected>
+              Selecciona una categoría
+            </option>
+            <option value="Cuenta">Cuenta</option>
+            <option value="Tutor IA">Tutor IA</option>
+            <option value="Estudio">Plan de estudio y ejercicios</option>
+            <option value="Tutorías">Tutorías</option>
+            <option value="Pagos">Membresía y pagos</option>
+            <option value="Otro">Otro</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="support-message">Descripción</label>
+          <textarea
+            id="support-message"
+            name="message"
+            rows="4"
+            placeholder="Describe tu duda o problema..."
+            required></textarea>
+        </div>
+
+        <button type="submit" class="submit-button">
+          <span>Enviar consulta</span>
+          <span>→</span>
+        </button>
+
+        <p class="form-disclaimer">
+          Formulario demostrativo. No se enviarán datos a un servidor.
+        </p>
+
+      </form>
+
+    </div>
+
+  </section>
+
+  <section class="support-footer">
+    <span class="footer-icon">ⓘ</span>
+    <p>
+      Algunas funciones de ayuda y atención todavía están en desarrollo
+      y estarán disponibles durante la integración de los servicios
+      de iaTutorEDU.
+    </p>
+  </section>
+
+</div>

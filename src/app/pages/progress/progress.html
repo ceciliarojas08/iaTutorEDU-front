@@ -1,0 +1,456 @@
+
+<div class="progress-page">
+
+  <!-- ENCABEZADO -->
+
+  <section class="page-intro">
+
+    <div>
+      <span class="page-eyebrow">TU EVOLUCIÓN ACADÉMICA</span>
+
+      <h1>Mi progreso <span>✦</span></h1>
+
+      <p>
+        Consulta tus avances, identifica tus fortalezas y descubre
+        qué temas puedes seguir reforzando.
+      </p>
+    </div>
+
+    <div class="progress-status">
+      <span class="status-dot"></span>
+      Resumen académico
+    </div>
+
+  </section>
+
+
+  <!-- INDICADORES GENERALES -->
+
+  <section class="stats-grid">
+
+    <article class="stat-card main-stat">
+
+      <div class="stat-card-top">
+        <div class="stat-icon purple-icon">◒</div>
+        <span>AVANCE GENERAL</span>
+      </div>
+
+      <strong>{{ overallProgress() }}%</strong>
+
+      <div class="stat-progress">
+        <div [style.width.%]="overallProgress()"></div>
+      </div>
+
+      <small>
+        Progreso calculado de tus temas registrados.
+      </small>
+
+    </article>
+
+
+    <article class="stat-card">
+
+      <div class="stat-card-top">
+        <div class="stat-icon green-icon">✓</div>
+        <span>TEMAS COMPLETADOS</span>
+      </div>
+
+      <strong>{{ completedTopics() }}</strong>
+
+      <small>
+        De {{ totalTopics() }} temas registrados.
+      </small>
+
+    </article>
+
+
+    <article class="stat-card">
+
+      <div class="stat-card-top">
+        <div class="stat-icon blue-icon">▤</div>
+        <span>MATERIAS ACTIVAS</span>
+      </div>
+
+      <strong>{{ subjects.length }}</strong>
+
+      <small>
+        Asignaturas en seguimiento.
+      </small>
+
+    </article>
+
+
+    <article class="stat-card">
+
+      <div class="stat-card-top">
+        <div class="stat-icon orange-icon">◷</div>
+        <span>TIEMPO DE ESTUDIO</span>
+      </div>
+
+      <strong class="time-value">{{ totalStudyLabel() }}</strong>
+
+      <small>
+        Tiempo registrado en el periodo seleccionado.
+      </small>
+
+    </article>
+
+  </section>
+
+
+  <!-- ACTIVIDAD DE ESTUDIO -->
+
+  <section class="activity-panel">
+
+    <div class="section-heading">
+
+      <div>
+        <h2>Actividad de estudio</h2>
+
+        <p>
+          Consulta la distribución de tu tiempo de aprendizaje.
+        </p>
+      </div>
+
+
+      <div class="period-selector">
+
+        <button
+          type="button"
+          [class.active]="period() === 'Semana'"
+          (click)="setPeriod('Semana')">
+
+          Esta semana
+
+        </button>
+
+        <button
+          type="button"
+          [class.active]="period() === 'Mes'"
+          (click)="setPeriod('Mes')">
+
+          Este mes
+
+        </button>
+
+      </div>
+
+    </div>
+
+
+    <div class="activity-summary">
+
+      <div>
+        <span>Tiempo de estudio</span>
+        <strong>{{ totalStudyLabel() }}</strong>
+      </div>
+
+      <div>
+        <span>Periodo consultado</span>
+        <strong>{{ period() }}</strong>
+      </div>
+
+    </div>
+
+
+    <!-- GRÁFICA DE BARRAS -->
+
+    <div class="chart-container">
+
+      <div class="chart-y-label">
+        Tiempo dedicado
+      </div>
+
+
+      <div class="chart-bars">
+
+        @for (activity of chartData(); track activity.label) {
+
+          <div class="chart-column">
+
+            <span class="chart-value">
+              {{ activity.minutes }} min
+            </span>
+
+            <div class="chart-bar-track">
+
+              <div
+                class="chart-bar"
+                [style.height.%]="activity.height">
+              </div>
+
+            </div>
+
+            <span class="chart-label">
+              {{ activity.label }}
+            </span>
+
+          </div>
+
+        }
+
+      </div>
+
+    </div>
+
+
+    <div class="chart-legend">
+      <span class="legend-dot"></span>
+      Tiempo dedicado al aprendizaje
+    </div>
+
+  </section>
+
+
+  <!-- PROGRESO POR MATERIA -->
+
+  <section class="subjects-panel">
+
+    <div class="section-heading">
+
+      <div>
+        <h2>Progreso por materia</h2>
+
+        <p>
+          Revisa tu avance individual en cada asignatura.
+        </p>
+      </div>
+
+      <span class="section-count">
+        {{ subjects.length }} materias
+      </span>
+
+    </div>
+
+
+    <div class="subjects-grid">
+
+      @for (subject of subjects; track subject.id) {
+
+        <article class="subject-progress-card">
+
+          <div class="subject-card-header">
+
+            <div
+  class="subject-icon"
+  [class]="subject.color">
+
+  {{ getSubjectIcon(subject.id) }}
+
+</div>
+
+
+            <div class="subject-main-info">
+
+              <strong>{{ subject.name }}</strong>
+
+              <span>{{ subject.status }}</span>
+
+            </div>
+
+            <strong class="subject-percent">
+              {{ subject.progress }}%
+            </strong>
+
+          </div>
+
+
+          <div class="subject-progress-track">
+
+            <div
+              class="subject-progress-fill"
+              [class]="subject.color"
+              [style.width.%]="subject.progress">
+            </div>
+
+          </div>
+
+
+          <div class="subject-card-footer">
+
+            <span>
+              {{ subject.completedTopics }} de
+              {{ subject.totalTopics }} temas
+            </span>
+
+            <span>Completados</span>
+
+          </div>
+
+        </article>
+
+      }
+
+    </div>
+
+  </section>
+
+
+  <!-- FORTALEZAS Y ÁREAS DE OPORTUNIDAD -->
+
+  <section class="insights-grid">
+
+
+    <!-- FORTALEZAS -->
+
+    <article class="insight-panel strengths-panel">
+
+      <div class="insight-heading">
+
+        <div class="insight-icon strength-icon">✦</div>
+
+        <div>
+          <h2>Fortalezas</h2>
+          <p>Temas en los que has mostrado un buen avance.</p>
+        </div>
+
+      </div>
+
+
+      <div class="insight-list">
+
+        @for (item of strengths; track item.title) {
+
+          <div class="insight-item">
+
+            <span class="insight-check">✓</span>
+
+            <div>
+              <strong>{{ item.title }}</strong>
+              <span>{{ item.subject }}</span>
+              <p>{{ item.description }}</p>
+            </div>
+
+          </div>
+
+        }
+
+      </div>
+
+    </article>
+
+
+    <!-- ÁREAS DE OPORTUNIDAD -->
+
+    <article class="insight-panel improvement-panel">
+
+      <div class="insight-heading">
+
+        <div class="insight-icon improvement-icon">◎</div>
+
+        <div>
+          <h2>Temas por reforzar</h2>
+          <p>Contenidos que necesitan mayor atención.</p>
+        </div>
+
+      </div>
+
+
+      <div class="insight-list">
+
+        @for (item of improvementAreas; track item.title) {
+
+          <div class="insight-item">
+
+            <span class="insight-warning">!</span>
+
+            <div>
+              <strong>{{ item.title }}</strong>
+              <span>{{ item.subject }}</span>
+              <p>{{ item.recommendation }}</p>
+            </div>
+
+          </div>
+
+        }
+
+      </div>
+
+    </article>
+
+  </section>
+
+
+  <!-- ACTIVIDAD RECIENTE -->
+
+  <section class="recent-panel">
+
+    <div class="section-heading">
+
+      <div>
+        <h2>Actividad académica reciente</h2>
+
+        <p>
+          Resumen de tus últimas actividades de aprendizaje.
+        </p>
+      </div>
+
+      <span class="section-count">
+        {{ recentActivities.length }} actividades
+      </span>
+
+    </div>
+
+
+    <div class="recent-list">
+
+      @for (activity of recentActivities; track activity.id) {
+
+        <div class="recent-item">
+
+          <div
+            class="recent-icon"
+            [class]="activity.type">
+
+            {{ getActivityIcon(activity.type) }}
+
+          </div>
+
+
+          <div class="recent-information">
+
+            <strong>{{ activity.title }}</strong>
+
+            <span>{{ activity.description }}</span>
+
+          </div>
+
+
+          <span class="recent-status">
+            {{ activity.status }}
+          </span>
+
+
+          <span class="recent-date">
+            {{ activity.date }}
+          </span>
+
+        </div>
+
+      }
+
+    </div>
+
+  </section>
+
+
+  <!-- AVISO -->
+
+  <div class="data-notice">
+
+    <span>ⓘ</span>
+
+    Los indicadores y actividades de esta versión son datos de demostración.
+    El progreso real se obtendrá al integrar los servicios académicos.
+
+  </div>
+
+
+  <!-- PIE -->
+
+  <footer class="progress-footer">
+    <span>iaTutorEDU · Mi progreso</span>
+    <span>Cada avance cuenta.</span>
+  </footer>
+
+</div>

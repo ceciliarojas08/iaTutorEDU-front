@@ -1,0 +1,534 @@
+
+<div class="booking-page">
+
+  <!-- ENCABEZADO -->
+
+  <section class="page-intro">
+
+    <div>
+      <span class="page-eyebrow">ACOMPAÑAMIENTO PERSONALIZADO</span>
+
+      <h1>Reservar tutoría <span>✦</span></h1>
+
+      <p>
+        Encuentra un tutor especializado y agenda una sesión
+        para resolver tus dudas académicas.
+      </p>
+    </div>
+
+    <div class="booking-status">
+      <span class="status-dot"></span>
+      Servicio de demostración
+    </div>
+
+  </section>
+
+
+  <!-- RESUMEN -->
+
+  <section class="booking-stats">
+
+    <article class="stat-card">
+
+      <div class="stat-icon purple">♙</div>
+
+      <span>TUTORES DISPONIBLES</span>
+
+      <strong>{{ tutors.length }}</strong>
+
+      <small>Perfiles de demostración</small>
+
+    </article>
+
+
+    <article class="stat-card">
+
+      <div class="stat-icon blue">◷</div>
+
+      <span>HORARIOS DISPONIBLES</span>
+
+      <strong>
+        @if (selectedTutor()) {
+          {{ availableTimes().length }}
+        } @else {
+          —
+        }
+      </strong>
+
+      <small>
+        @if (selectedTutor()) {
+          Opciones del tutor seleccionado
+        } @else {
+          Selecciona un tutor para consultar
+        }
+      </small>
+
+    </article>
+
+
+    <article class="stat-card">
+
+      <div class="stat-icon green">▤</div>
+
+      <span>MIS RESERVAS</span>
+
+      <strong>{{ bookingCount() }}</strong>
+
+      <small>Reservas de esta sesión de prueba</small>
+
+    </article>
+
+  </section>
+
+
+  <!-- MENSAJES -->
+
+  @if (bookingSuccess()) {
+
+    <div class="success-message">
+      <span>✓</span>
+
+      {{ feedback() }}
+
+    </div>
+
+  } @else if (feedback()) {
+
+    <div class="error-message">
+      <span>ⓘ</span>
+
+      {{ feedback() }}
+
+    </div>
+
+  }
+
+
+  <!-- CONTENIDO PRINCIPAL -->
+
+  <section class="booking-layout">
+
+    <!-- CATÁLOGO DE TUTORES -->
+
+    <div class="tutors-section">
+
+      <div class="section-heading">
+
+        <div>
+          <h2>Encuentra a tu tutor</h2>
+
+          <p>
+            Selecciona un especialista según la materia que necesitas reforzar.
+          </p>
+        </div>
+
+        <span class="count-label">
+          {{ filteredTutors().length }} resultados
+        </span>
+
+      </div>
+
+
+      <!-- FILTROS -->
+
+      <div class="category-filters">
+
+        @for (category of categories; track category) {
+
+          <button
+            type="button"
+            [class.active]="selectedCategory() === category"
+            (click)="setCategory(category)">
+
+            {{ category }}
+
+          </button>
+
+        }
+
+      </div>
+
+
+      <!-- TARJETAS DE TUTORES -->
+
+      <div class="tutors-list">
+
+        @for (tutor of filteredTutors(); track tutor.id) {
+
+          <article
+            class="tutor-card"
+            [class.selected]="selectedTutorId() === tutor.id">
+
+            <div class="tutor-card-main">
+
+              <div
+                class="tutor-avatar"
+                [class.math-avatar]="tutor.category === 'Matemáticas'"
+                [class.code-avatar]="tutor.category === 'Programación'"
+                [class.physics-avatar]="tutor.category === 'Física'">
+
+                {{ tutor.initials }}
+
+              </div>
+
+
+              <div class="tutor-information">
+
+                <div class="tutor-name-row">
+
+                  <h3>{{ tutor.name }}</h3>
+
+                  @if (selectedTutorId() === tutor.id) {
+
+                    <span class="selected-label">
+                      Seleccionado
+                    </span>
+
+                  }
+
+                </div>
+
+                <span class="tutor-specialty">
+                  {{ tutor.specialty }}
+                </span>
+
+                <span class="tutor-category">
+                  {{ tutor.category }}
+                </span>
+
+              </div>
+
+            </div>
+
+
+            <p class="tutor-description">
+              {{ tutor.description }}
+            </p>
+
+
+            <div class="tutor-metadata">
+
+              <span>
+                ♙ {{ tutor.experience }} años de experiencia
+              </span>
+
+              <span class="tutor-rating">
+                ★ {{ tutor.rating.toFixed(1) }}
+              </span>
+
+            </div>
+
+
+            <button
+              type="button"
+              class="select-tutor-button"
+              [class.selected-button]="selectedTutorId() === tutor.id"
+              (click)="selectTutor(tutor.id)">
+
+              @if (selectedTutorId() === tutor.id) {
+                Tutor seleccionado ✓
+              } @else {
+                Seleccionar tutor →
+              }
+
+            </button>
+
+          </article>
+
+        } @empty {
+
+          <div class="empty-tutors">
+
+            <span>♙</span>
+
+            <strong>No hay tutores en esta categoría</strong>
+
+            <p>Selecciona otra especialidad.</p>
+
+          </div>
+
+        }
+
+      </div>
+
+    </div>
+
+
+    <!-- FORMULARIO DE RESERVA -->
+
+    <aside class="booking-form-panel">
+
+      <div class="form-heading">
+
+        <div class="form-heading-icon">◷</div>
+
+        <div>
+          <h2>Agenda tu sesión</h2>
+          <p>Configura los detalles de tu tutoría.</p>
+        </div>
+
+      </div>
+
+
+      <!-- TUTOR SELECCIONADO -->
+
+      @if (selectedTutor(); as tutor) {
+
+        <div class="selected-tutor-box">
+
+          <span class="field-label">TUTOR SELECCIONADO</span>
+
+          <div class="selected-tutor-info">
+
+            <div class="selected-tutor-avatar">
+              {{ tutor.initials }}
+            </div>
+
+            <div>
+              <strong>{{ tutor.name }}</strong>
+              <span>{{ tutor.specialty }}</span>
+            </div>
+
+          </div>
+
+        </div>
+
+      } @else {
+
+        <div class="no-tutor-selected">
+          <span>♙</span>
+          <strong>Selecciona un tutor</strong>
+          <p>Elige uno de los perfiles disponibles para continuar.</p>
+        </div>
+
+      }
+
+
+      <!-- FECHA -->
+
+      <div class="booking-field">
+
+        <label for="booking-date">
+          Fecha de la tutoría
+        </label>
+
+        <input
+          id="booking-date"
+          type="date"
+          [min]="today"
+          [value]="selectedDate()"
+          (change)="updateDate($event)">
+
+      </div>
+
+
+      <!-- HORARIOS -->
+
+      <div class="booking-field">
+
+        <label>Horario disponible</label>
+
+        @if (selectedTutor()) {
+
+          <div class="time-grid">
+
+            @for (time of availableTimes(); track time) {
+
+              <button
+                type="button"
+                class="time-option"
+                [class.selected]="selectedTime() === time"
+                (click)="selectTime(time)">
+
+                {{ time }}
+
+              </button>
+
+            }
+
+          </div>
+
+        } @else {
+
+          <div class="time-placeholder">
+            Selecciona un tutor para consultar sus horarios.
+          </div>
+
+        }
+
+      </div>
+
+
+      <!-- RESUMEN DE RESERVA -->
+
+      <div class="booking-summary">
+
+        <span class="field-label">RESUMEN DE LA RESERVA</span>
+
+        <div class="summary-row">
+          <span>Tutor</span>
+
+          <strong>
+            {{ selectedTutor()?.name ?? 'Sin seleccionar' }}
+          </strong>
+        </div>
+
+        <div class="summary-row">
+          <span>Fecha</span>
+
+          <strong>
+            {{ formatDate(selectedDate()) }}
+          </strong>
+        </div>
+
+        <div class="summary-row">
+          <span>Horario</span>
+
+          <strong>
+            {{ selectedTime() || 'Sin seleccionar' }}
+          </strong>
+        </div>
+
+        <div class="summary-row">
+          <span>Duración estimada</span>
+          <strong>60 minutos</strong>
+        </div>
+
+      </div>
+
+
+      <!-- CONFIRMAR -->
+
+      <button
+        type="button"
+        class="confirm-button"
+        [disabled]="!selectedTutorId() || !selectedTime()"
+        (click)="confirmBooking()">
+
+        <span>✓</span>
+        Confirmar reserva
+
+      </button>
+
+
+      <p class="booking-disclaimer">
+        Las reservas de esta pantalla son demostrativas.
+        No se envía una solicitud real al tutor.
+      </p>
+
+    </aside>
+
+  </section>
+
+
+  <!-- PRÓXIMAS TUTORÍAS -->
+
+  <section class="upcoming-panel">
+
+    <div class="section-heading">
+
+      <div>
+        <h2>Mis tutorías programadas</h2>
+
+        <p>
+          Consulta las sesiones que has reservado en esta demostración.
+        </p>
+      </div>
+
+      <span class="count-label">
+        {{ bookingCount() }} reservas
+      </span>
+
+    </div>
+
+
+    <div class="upcoming-list">
+
+      @for (booking of bookings(); track booking.id) {
+
+        <article class="upcoming-card">
+
+          <div class="upcoming-icon">◷</div>
+
+
+          <div class="upcoming-information">
+
+            <strong>{{ booking.tutorName }}</strong>
+
+            <span>{{ booking.subject }}</span>
+
+            <small>
+              {{ formatDate(booking.date) }} · {{ booking.time }}
+            </small>
+
+          </div>
+
+
+          <span class="confirmed-status">
+            ✓ {{ booking.status }}
+          </span>
+
+          <button type="button" class="join-call-button" (click)="callBooking.set(booking)">Abrir sala de prueba</button>
+
+
+          <button
+            type="button"
+            class="cancel-booking-button"
+            (click)="cancelBooking(booking.id)"
+            aria-label="Cancelar reserva"
+            title="Cancelar reserva">
+
+            ×
+
+          </button>
+
+        </article>
+
+      } @empty {
+
+        <div class="empty-bookings">
+
+          <div class="empty-bookings-icon">◷</div>
+
+          <strong>Aún no tienes tutorías programadas</strong>
+
+          <p>
+            Cuando confirmes una reserva, aparecerá en esta sección.
+          </p>
+
+        </div>
+
+      }
+
+    </div>
+
+  </section>
+
+
+  <!-- NOTA -->
+
+  <div class="demo-notice">
+    <span>ⓘ</span>
+
+    Los tutores, perfiles y horarios son información de demostración.
+    La disponibilidad real y la confirmación de las sesiones dependerán
+    del microservicio administrativo.
+
+  </div>
+
+
+  <!-- PIE -->
+
+  <footer class="booking-footer">
+
+    <span>iaTutorEDU · Reservar tutoría</span>
+
+    <span>El acompañamiento también forma parte del aprendizaje.</span>
+
+  </footer>
+
+</div>
+
+@if (callBooking(); as booking) {
+  <app-video-call kind="human" [participant]="booking.tutorName" [topic]="booking.subject" (ended)="callBooking.set(null)" />
+}

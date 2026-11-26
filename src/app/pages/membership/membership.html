@@ -1,0 +1,248 @@
+<div class="membership-page">
+
+  <section class="page-heading">
+    <div>
+      <span class="eyebrow">TU CUENTA</span>
+      <h1>Membresía y pagos</h1>
+      <p>
+        Consulta tu plan actual y conoce las opciones disponibles para tu
+        experiencia de aprendizaje.
+      </p>
+    </div>
+
+    <div class="heading-icon">
+      <span>✦</span>
+    </div>
+  </section>
+
+  <section class="current-membership">
+    <div class="current-info">
+      <div class="current-icon">
+        <span>✦</span>
+      </div>
+
+      <div>
+        <span class="section-label">TU MEMBRESÍA ACTUAL</span>
+        <h2>Sin suscripción</h2>
+        <p>
+          Puedes explorar el monedero digital en la modalidad bajo demanda.
+        </p>
+      </div>
+    </div>
+
+    <div class="membership-status">
+      <span class="status-dot"></span>
+      <span>Sin suscripción</span>
+    </div>
+
+    <div class="current-details">
+      <div>
+        <span>Tipo de plan</span>
+        <strong>Bajo demanda</strong>
+      </div>
+
+      <div>
+        <span>Costo</span>
+        <strong>Por consumo</strong>
+      </div>
+
+      <div>
+        <span>Renovación</span>
+        <strong>No aplica</strong>
+      </div>
+    </div>
+  </section>
+
+  <section class="plans-section">
+
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">OPCIONES DISPONIBLES</span>
+        <h2>Elige tu plan</h2>
+        <p>
+          Consulta las características de cada opción.
+        </p>
+      </div>
+    </div>
+
+    @if (notice()) {
+      <div class="notice">
+        <span class="notice-icon">i</span>
+
+        <p>{{ notice() }}</p>
+
+        <button
+          type="button"
+          class="close-notice"
+          (click)="clearNotice()"
+          aria-label="Cerrar aviso">
+          ×
+        </button>
+      </div>
+    }
+
+    <div class="plans-grid">
+
+      @for (plan of plans; track plan.id) {
+        <article
+          class="plan-card"
+          [class.featured]="plan.id === 'plus'"
+          [class.active]="isCurrentPlan(plan.id)"
+          [class.selected]="isSelectedPlan(plan.id)">
+
+          @if (plan.label) {
+            <div class="plan-badge">
+              {{ plan.label }}
+            </div>
+          }
+
+          <div class="plan-card-header">
+            <div class="plan-icon">
+              @if (plan.id === 'basico') {
+                <span>◈</span>
+              } @else if (plan.id === 'plus') {
+                <span>✦</span>
+              } @else {
+                <span>♛</span>
+              }
+            </div>
+
+            @if (isCurrentPlan(plan.id)) {
+              <span class="current-tag">Actual</span>
+            }
+          </div>
+
+          <h3>{{ plan.name }}</h3>
+
+          <p class="plan-description">
+            {{ plan.description }}
+          </p>
+
+          <div class="plan-price">
+            <strong>{{ plan.price }}</strong>
+            <span>{{ plan.period }}</span>
+          </div>
+
+          <div class="plan-divider"></div>
+
+          <h4>¿Qué incluye?</h4>
+
+          <ul class="features-list">
+            @for (feature of plan.features; track feature) {
+              <li>
+                <span class="check-icon">✓</span>
+                <span>{{ feature }}</span>
+              </li>
+            }
+          </ul>
+
+          <button
+            type="button"
+            class="plan-button"
+            [class.selected-button]="isSelectedPlan(plan.id)"
+            [disabled]="isSelectedPlan(plan.id)"
+            (click)="selectPlan(plan)">
+
+            {{ getPlanButtonLabel(plan) }}
+
+          </button>
+
+        </article>
+      }
+
+    </div>
+  </section>
+
+  <section class="payment-section">
+
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">ADMINISTRACIÓN</span>
+        <h2>Información de pagos</h2>
+        <p>
+          Consulta tus métodos de pago y movimientos.
+        </p>
+      </div>
+    </div>
+
+    <div class="payment-grid">
+
+      <article class="payment-card">
+        <div class="payment-card-heading">
+          <div class="payment-icon">
+            <span>▤</span>
+          </div>
+
+          <div>
+            <h3>Métodos de pago</h3>
+            <p>Administración de tus métodos de pago.</p>
+          </div>
+        </div>
+
+        <div class="payment-empty">
+          <div class="empty-icon">＋</div>
+          <strong>No tienes métodos de pago registrados</strong>
+          <p>
+            Esta opción estará disponible cuando se integre el servicio
+            de pagos.
+          </p>
+        </div>
+      </article>
+
+      <article class="payment-card history-card">
+        <div class="payment-card-heading">
+          <div class="payment-icon">
+            <span>◷</span>
+          </div>
+
+          <div>
+            <h3>Historial de pagos</h3>
+            <p>Consulta tus movimientos anteriores.</p>
+          </div>
+        </div>
+
+        @if (paymentHistory.length > 0) {
+          <div class="payment-list">
+            @for (payment of paymentHistory; track payment.id) {
+              <div class="payment-row">
+                <div>
+                  <strong>{{ payment.concept }}</strong>
+                  <span>{{ payment.date }}</span>
+                </div>
+
+                <div class="payment-amount">
+                  <strong>{{ payment.amount }}</strong>
+                  <span>{{ payment.status }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="payment-empty">
+            <div class="empty-icon">▤</div>
+            <strong>No hay pagos registrados</strong>
+            <p>
+              Cuando realices un pago, podrás consultar aquí los detalles
+              de tus movimientos.
+            </p>
+          </div>
+        }
+      </article>
+
+    </div>
+  </section>
+
+  <section class="billing-notice">
+    <div class="billing-icon">ⓘ</div>
+
+    <div>
+      <strong>Información importante</strong>
+      <p>
+        Esta sección forma parte del prototipo de iaTutorEDU. La selección
+        de planes es únicamente demostrativa: todavía no se procesan pagos
+        ni se registran tarjetas.
+      </p>
+    </div>
+  </section>
+
+</div>

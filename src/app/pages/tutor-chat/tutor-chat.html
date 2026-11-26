@@ -1,0 +1,326 @@
+
+<div class="chat-page">
+
+  <!-- ENCABEZADO DEL CHAT -->
+  <section class="chat-heading">
+
+    <div>
+      <span class="page-eyebrow">APRENDIZAJE INTELIGENTE</span>
+      <h1>Tu Tutor IA <span>✦</span></h1>
+      <p>Un espacio para preguntar, aprender y practicar a tu ritmo.</p>
+    </div>
+
+    <div class="assistant-status pending-status">
+  <span class="status-dot"></span>
+  Interfaz de desarrollo
+</div>
+    <div class="call-actions"><button type="button" (click)="openCall()">▣ Videollamada de prueba</button><a routerLink="/reservar-tutoria">Tutor humano →</a></div>
+
+  </section>
+
+
+  <!-- ÁREA DE CONVERSACIÓN -->
+  <section class="chat-workspace">
+
+    <!-- HISTORIAL -->
+    
+<!-- PANEL DE HISTORIAL -->
+<aside class="history-panel">
+
+  <div class="history-header">
+
+    <h2>Conversaciones</h2>
+
+    <button
+      type="button"
+      class="new-chat-button"
+      (click)="startNewChat()">
+
+      + Nuevo chat
+
+    </button>
+
+    <!-- BUSCAR CONVERSACIONES -->
+    <label class="history-search">
+
+      <span>⌕</span>
+
+      <input
+        type="search"
+        placeholder="Buscar conversación..."
+        [value]="searchTerm()"
+        (input)="updateSearch($event)">
+
+    </label>
+
+  </div>
+
+
+  <!-- LISTADO DE CONVERSACIONES -->
+  <div class="conversation-list">
+
+    @if (filteredConversations().length > 0) {
+
+      @for (
+        conversation of filteredConversations();
+        track conversation.id
+      ) {
+
+        <div
+          class="conversation-row"
+          [class.selected]="
+            currentConversationId() === conversation.id
+          ">
+
+          <button
+            type="button"
+            class="conversation-select"
+            (click)="selectConversation(conversation.id)">
+
+            <span class="conversation-title">
+              {{ conversation.title }}
+            </span>
+
+            <span class="conversation-date">
+              {{ formatDate(conversation.updatedAt) }}
+            </span>
+
+          </button>
+
+          <button
+            type="button"
+            class="delete-conversation"
+            (click)="deleteConversation(conversation.id)"
+            [attr.aria-label]="'Eliminar ' + conversation.title"
+            title="Eliminar conversación">
+
+            ×
+
+          </button>
+
+        </div>
+
+      }
+
+    } @else {
+
+      <div class="history-empty">
+
+        <div class="history-empty-icon">◷</div>
+
+        @if (searchTerm().trim()) {
+
+          <strong>Sin resultados</strong>
+
+          <p>
+            No encontramos conversaciones relacionadas
+            con tu búsqueda.
+          </p>
+
+        } @else {
+
+          <strong>Tu historial aparecerá aquí</strong>
+
+          <p>
+            Cuando inicies una conversación,
+            podrás consultarla y retomarla.
+          </p>
+
+        }
+
+      </div>
+
+    }
+
+  </div>
+
+
+  <div class="history-footer">
+    {{ conversations().length }}
+    conversaciones guardadas en este navegador
+  </div>
+
+</aside>
+
+
+
+    <!-- CHAT PRINCIPAL -->
+    <div class="chat-main">
+
+      <div class="chat-main-header">
+
+        <div class="assistant-avatar">
+          ✧
+        </div>
+
+        <div class="assistant-info">
+          <strong>Tutor IA</strong>
+          <span>Tu acompañante académico</span>
+        </div>
+
+        <div class="chat-header-actions pending-status">
+  <span class="status-dot"></span>
+  <span>Pendiente de conexión</span>
+</div>
+
+      </div>
+
+
+      <!-- CONVERSACIÓN -->
+      <div class="chat-messages">
+
+        @if (messages().length === 0) {
+
+          <div class="welcome-chat">
+
+            <div class="welcome-chat-icon">✧</div>
+
+            <span class="welcome-chat-label">
+              BIENVENIDO A TU ESPACIO DE APRENDIZAJE
+            </span>
+
+            <h2>¿Qué vamos a aprender hoy?</h2>
+
+            <p>
+              Puedes preguntarme sobre tus materias, solicitar ejercicios
+              o pedir que te explique un concepto paso a paso.
+            </p>
+
+
+            <div class="suggestions-grid">
+
+              @for (item of suggestions; track item.title) {
+
+                <button
+                  type="button"
+                  class="suggestion-card"
+                  (click)="useSuggestion(item.title)">
+
+                  <span class="suggestion-icon">
+                    {{ item.icon }}
+                  </span>
+
+                  <strong>{{ item.title }}</strong>
+
+                  <small>{{ item.description }}</small>
+
+                  <span class="suggestion-arrow">↗</span>
+
+                </button>
+
+              }
+
+            </div>
+
+          </div>
+
+        } @else {
+
+          <div class="message-list">
+
+            @for (message of messages(); track message.id) {
+
+              <div class="message-row user-row">
+
+                <div class="message-avatar">ES</div>
+
+                <div class="message-content">
+                  <div class="message-author">Tú</div>
+
+                  <div class="message-bubble user-bubble">
+                    {{ message.content }}
+                  </div>
+                </div>
+
+              </div>
+
+            }
+
+          </div>
+
+        }
+
+        @if (connectionNotice()) {
+          <div class="connection-notice">
+            <span>ⓘ</span>
+            Tu mensaje se muestra en esta vista de desarrollo.
+            La conexión con el agente de IA todavía está pendiente.
+          </div>
+        }
+
+      </div>
+
+
+      <!-- ÁREA PARA ESCRIBIR -->
+      <div class="composer-area">
+
+        @if (selectedFileName()) {
+          <div class="selected-file">
+            <span>▤</span>
+            {{ selectedFileName() }}
+
+            <button type="button"
+                    (click)="selectedFileName.set('')"
+                    aria-label="Quitar archivo">
+              ×
+            </button>
+          </div>
+        }
+
+        <form class="message-composer" (submit)="sendMessage($event)">
+
+          <label class="attach-button" title="Adjuntar archivo">
+
+            <input
+              type="file"
+              accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg"
+              (change)="onFileSelected($event)"
+              hidden>
+
+            <span>＋</span>
+
+          </label>
+
+          <textarea
+            [value]="draft()"
+            (input)="updateDraft($event)"
+            (keydown.enter)="handleEnter($event)"
+            placeholder="Escribe tu pregunta aquí..."
+            rows="1"
+            maxlength="1000"
+            aria-label="Escribe tu pregunta">
+          </textarea>
+
+          <button
+            class="send-button"
+            type="submit"
+            [disabled]="!draft().trim()"
+            aria-label="Enviar mensaje">
+
+            ↑
+
+          </button>
+
+        </form>
+
+        <div class="composer-footer">
+          <span>Shift + Enter para escribir en otra línea</span>
+          <span>{{ draft().length }}/1000</span>
+        </div>
+
+        <p class="chat-disclaimer">
+          La inteligencia artificial puede cometer errores.
+          Verifica la información importante.
+        </p>
+
+      </div>
+
+    </div>
+
+  </section>
+
+</div>
+
+@if (callOpen()) {
+  <app-video-call kind="ai" participant="Tutor IA" topic="Aprendizaje personalizado" (ended)="closeCall()" />
+}

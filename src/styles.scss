@@ -1,0 +1,87 @@
+/* iaTutorEDU · sistema de diseño */
+:root {
+  color-scheme: light;
+  --background: #f6f7fb;
+  --surface: #ffffff;
+  --surface-muted: #f1f4f9;
+  --surface-hover: #e9edf5;
+  --text-primary: #18243b;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --border: #dfe5ee;
+  --primary: #5145ce;
+  --primary-button: #5145ce;
+  --primary-button-hover: #4338b5;
+  --primary-soft: #eeebff;
+  --primary-soft-hover: #e4deff;
+  --blue: #345eb7;
+  --blue-soft: #eaf1ff;
+  --orange: #a54e19;
+  --orange-soft: #fff0e2;
+  --green: #187454;
+  --green-soft: #e4f6ee;
+  --green-border: #c6e7d6;
+  --danger: #d84f59;
+  --on-accent: #ffffff;
+  --sidebar: #ffffff;
+  --sidebar-text: #334155;
+  --sidebar-muted: #64748b;
+  --sidebar-active: #eeebff;
+  --sidebar-active-text: #5145ce;
+  --sidebar-hover: #f1f4f9;
+  --sidebar-border: #dfe5ee;
+  --hero-start: #eaeaff;
+  --hero-end: #f3f0ff;
+  --shadow: 0 8px 24px rgba(24,36,59,.045);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --background: #0b1120;
+  --surface: #151e2e;
+  --surface-muted: #1b273a;
+  --surface-hover: #263449;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #a4b3c9;
+  --border: #2d3a50;
+  --primary: #b4adff;
+  --primary-button: #6558de;
+  --primary-button-hover: #5546ce;
+  --primary-soft: #29244b;
+  --primary-soft-hover: #383063;
+  --blue: #a2baff;
+  --blue-soft: #202f4c;
+  --orange: #ffc08e;
+  --orange-soft: #422c23;
+  --green: #83dfbb;
+  --green-soft: #193c34;
+  --green-border: #30574b;
+  --danger: #e87578;
+  --sidebar: #111a2a;
+  --sidebar-text: #d3dced;
+  --sidebar-muted: #a4b3c9;
+  --sidebar-active: #302957;
+  --sidebar-active-text: #d4ceff;
+  --sidebar-hover: #202c40;
+  --sidebar-border: #2d3a50;
+  --hero-start: #20294c;
+  --hero-end: #2a2045;
+  --shadow: 0 8px 24px rgba(0,0,0,.15);
+}
+
+* { box-sizing: border-box; }
+html { min-width: 320px; min-height: 100%; }
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  font-family: Inter, 'Segoe UI', system-ui, sans-serif;
+  background: var(--background);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+::selection { background: var(--primary-soft); color: var(--primary); }

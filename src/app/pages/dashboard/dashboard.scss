@@ -1,0 +1,411 @@
+
+/* BIENVENIDA */
+
+.welcome-section {
+  position: relative;
+  min-height: 165px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 30px 34px;
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  background: linear-gradient(
+    110deg,
+    var(--hero-start) 0%,
+    var(--hero-end) 65%,
+    var(--hero-end) 100%
+  );
+}
+
+.welcome-label {
+  color: var(--primary);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.3px;
+}
+
+.welcome-section h1 {
+  margin: 13px 0 8px;
+  color: var(--text-primary);
+  font-size: clamp(25px, 3vw, 33px);
+  font-weight: 750;
+  letter-spacing: -1.3px;
+}
+
+.welcome-section h1 span {
+  color: var(--primary);
+}
+
+.welcome-section p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.welcome-decoration {
+  position: relative;
+  width: 170px;
+  height: 120px;
+  flex-shrink: 0;
+}
+
+.decoration-circle {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.circle-one {
+  top: 0;
+  right: 15px;
+  width: 105px;
+  height: 105px;
+  background: rgba(139, 163, 245, 0.20);
+}
+
+.circle-two {
+  right: 65px;
+  bottom: -20px;
+  width: 72px;
+  height: 72px;
+  background: rgba(157, 130, 235, 0.17);
+}
+
+.decoration-symbol {
+  position: absolute;
+  top: 19px;
+  right: 47px;
+  color: var(--primary);
+  font-size: 65px;
+}
+
+
+/* TARJETAS DE RESUMEN */
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 17px;
+  margin-top: 25px;
+}
+
+.summary-card {
+  min-height: 170px;
+  padding: 19px 20px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: 0 3px 12px rgba(31, 48, 80, 0.025);
+}
+
+.summary-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.summary-icon,
+.quick-icon {
+  width: 39px;
+  height: 39px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  font-size: 21px;
+}
+
+.summary-icon.purple {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.summary-icon.blue {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.summary-icon.orange {
+  background: var(--orange-soft);
+  color: var(--orange);
+}
+
+.summary-tag {
+  color: var(--text-muted);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.8px;
+}
+
+.summary-card > p {
+  margin: 14px 0 3px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.summary-card h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 28px;
+  font-weight: 750;
+  letter-spacing: -1px;
+}
+
+.summary-card h2 span {
+  font-size: 17px;
+}
+
+.summary-card small {
+  display: block;
+  margin-top: 8px;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.progress-track {
+  height: 6px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--surface-muted);
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+}
+
+
+/* ACCESOS RÁPIDOS */
+
+.section-block {
+  margin-top: 34px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.section-heading h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.3px;
+}
+
+.section-heading p {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.quick-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+  margin-top: 17px;
+}
+
+.quick-card {
+  position: relative;
+  min-height: 174px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+}
+
+.quick-icon {
+  margin-bottom: 17px;
+}
+
+.quick-category {
+  color: var(--text-muted);
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.65px;
+}
+
+.quick-card h3 {
+  margin: 6px 0;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.quick-card p {
+  max-width: 210px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 1.65;
+}
+
+.quick-arrow {
+  position: absolute;
+  top: 17px;
+  right: 17px;
+  color: var(--text-muted);
+  font-size: 17px;
+}
+
+.ai-card .quick-icon {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.plan-card .quick-icon {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.exercise-card .quick-icon {
+  background: var(--orange-soft);
+  color: var(--orange);
+}
+
+.tutor-card .quick-icon {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+
+/* ACTIVIDAD Y TUTORÍAS */
+
+.bottom-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 17px;
+  margin-top: 30px;
+}
+
+.content-card {
+  min-height: 250px;
+  padding: 21px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+}
+
+.view-link {
+  color: var(--primary);
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.empty-state {
+  min-height: 145px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 10px;
+  text-align: center;
+}
+
+.empty-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: 22px;
+}
+
+.calendar-icon {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.empty-state strong {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.empty-state p {
+  max-width: 250px;
+  margin: 7px 0 0;
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+
+/* PIE DE PÁGINA */
+
+.dashboard-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 25px;
+  color: var(--text-muted);
+  font-size: 9px;
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 1150px) {
+  .quick-actions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 850px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .welcome-section {
+    min-height: 145px;
+    padding: 23px 20px;
+  }
+
+  .welcome-decoration {
+    position: absolute;
+    right: 0;
+    opacity: 0.4;
+  }
+
+  .welcome-section > div:first-child {
+    position: relative;
+    z-index: 1;
+  }
+
+  .quick-actions-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-footer {
+    flex-direction: column;
+  }
+}
+
+
+/* Jerarquía, legibilidad y accesos interactivos */
+.welcome-section { min-height: 158px; }
+.summary-card { min-height: 150px; box-shadow: var(--shadow); }
+.quick-card { display: block; min-height: 155px; text-decoration: none; color: inherit; transition: border-color .18s ease, transform .18s ease; }
+.quick-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+.summary-card > p, .section-heading p, .quick-card p, .empty-state p { font-size: 12px; }
+.summary-card small { font-size: 11px; }
+.quick-category { font-size: 9px; }
+.quick-card h3 { font-size: 14px; }
+.view-link { font-size: 11px; text-decoration: none; }
+.view-link:hover { text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { .quick-card { transition: none; } .quick-card:hover { transform: none; } }
