@@ -27,14 +27,16 @@ export const routes: Routes = [
   {path:'recuperar',component:Access,data:{mode:'recover'},title:'Recuperar acceso | iaTutorEDU'},
   {path:'tutor',pathMatch:'full',redirectTo:'tutor/inicio'},
   {path:'asesor',pathMatch:'full',redirectTo:'asesor/inicio'},
-  {path:'tutor/:section',component:Staff,canActivate:[roleGuard('tutor')],title:'Tutor humano | iaTutorEDU'},
-  {path:'asesor/:section',component:Staff,canActivate:[roleGuard('advisor')],title:'Asesor académico | iaTutorEDU'},
+  {path:'tutor/:section',component:Staff,canActivate:[roleGuard('TUTOR')],title:'Tutor humano | iaTutorEDU'},
+  // ADMIN se admite temporalmente aquí porque su HOME es /asesor/inicio hasta que exista /admin/inicio.
+  // TODO(admin): crear rutas /admin/... (alta de tutores y asesores) protegidas con roleGuard('ADMIN') y quitar ADMIN de esta ruta.
+  {path:'asesor/:section',component:Staff,canActivate:[roleGuard('ASESOR_ACADEMICO','ADMIN')],title:'Asesor académico | iaTutorEDU'},
 
   {
     path: '',
     component: StudentLayout,
-    canActivate:[roleGuard('student')],
-    canActivateChild:[roleGuard('student')],
+    canActivate:[roleGuard('ESTUDIANTE')],
+    canActivateChild:[roleGuard('ESTUDIANTE')],
 
     children: [
       {path:'diagnostico',component:Diagnostic,title:'Diagnóstico | iaTutorEDU'},

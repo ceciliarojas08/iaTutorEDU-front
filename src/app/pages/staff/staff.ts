@@ -13,7 +13,7 @@ interface NavItem {id:string;label:string;icon:string;}
 @Component({selector:'app-staff',imports:[FormsModule,RouterLink,RouterLinkActive,VideoCall],templateUrl:'./staff.html',styleUrl:'./staff.scss'})
 export class Staff {
   protected auth=inject(AuthService);protected theme=inject(ThemeService);private router=inject(Router);private route=inject(ActivatedRoute);
-  protected user=this.auth.user()!;protected role=this.user.role;protected label=ROLE_LABEL[this.role];protected isTutor=this.role==='tutor';protected base=this.isTutor?'/tutor':'/asesor';
+  protected user=this.auth.user()!;protected role=this.user.role;protected label=this.role?ROLE_LABEL[this.role]:'';protected isTutor=this.role==='TUTOR';protected base=this.isTutor?'/tutor':'/asesor';
   protected nav:NavItem[]=this.isTutor?[{id:'inicio',label:'Panel principal',icon:'⌂'},{id:'agenda',label:'Mi agenda',icon:'▦'},{id:'disponibilidad',label:'Disponibilidad',icon:'◷'},{id:'alumnos',label:'Mis alumnos',icon:'◎'},{id:'sesiones',label:'Sesiones e informes',icon:'▤'}]:[{id:'inicio',label:'Panel principal',icon:'⌂'},{id:'expedientes',label:'Expedientes CRM',icon:'▤'},{id:'alertas',label:'Alertas de inactividad',icon:'!'},{id:'planes',label:'Planes académicos',icon:'▧'},{id:'informes',label:'Informes de sesión',icon:'☑'},{id:'soporte',label:'Foro de soporte',icon:'◇'},{id:'indicadores',label:'Indicadores SLA',icon:'◒'}];
   private params=toSignal(this.route.paramMap,{initialValue:this.route.snapshot.paramMap});
   protected section=computed(()=>this.nav.find(n=>n.id===this.params().get('section'))?.id||'inicio');protected title=computed(()=>this.nav.find(n=>n.id===this.section())?.label||'Panel principal');
