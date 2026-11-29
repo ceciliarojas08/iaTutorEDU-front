@@ -1,274 +1,164 @@
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 
-import { Component, computed, signal } from '@angular/core';
+import {
+  AcademicService,
+  ActivityResponse,
+  ActivityStatus,
+  activityStatusLabel,
+  describeAcademicError,
+  isValidStudentId,
+} from '../../core/services/academic.service';
+import { AuthService, LocalUserId } from '../../core/services/auth.service';
 
-type Difficulty = 'Básica' | 'Intermedia' | 'Avanzada';
-
-interface Exercise {
-  id: number;
-  title: string;
-  instruction: string;
-  difficulty: Difficulty;
-  answer: string;
-  submitted: boolean;
-}
+type LoadState = 'missing-student' | 'loading' | 'ready' | 'error';
+type FilterOption = 'Todas' | ActivityStatus;
 
 @Component({
   selector: 'app-exercises',
-  imports: [],
+  imports: [RouterLink],
   templateUrl: './exercises.html',
-  styleUrl: './exercises.scss'
+  styleUrl: './exercises.scss',
 })
 export class Exercises {
+  private readonly auth = inject(AuthService);
+  private readonly academic = inject(AcademicService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  // CONFIGURACIÓN DE LA PRÁCTICA
+  protected readonly studentId = this.auth.studentId;
 
-  protected readonly subjects = [
-    'Cálculo diferencial',
-    'Programación',
-    'Álgebra lineal',
-    'Física'
+  protected readonly state = signal<LoadState>('loading');
+  protected readonly activities = signal<ActivityResponse[]>([]);
+  protected readonly error = signal('');
+  protected readonly actionFeedback = signal('');
+  protected readonly actionError = signal('');
+
+  protected readonly completingIds = signal<Set<number>>(new Set());
+  protected readonly selectedFilter = signal<FilterOption>('Todas');
+  protected readonly filterOptions: readonly { value: FilterOption; label: string }[] = [
+    { value: 'Todas', label: 'Todas' },
+    { value: 'PENDIENTE', label: 'Pendientes' },
+    { value: 'COMPLETADA', label: 'Completadas' },
   ];
 
-  protected selectedSubject = signal('Cálculo diferencial');
+  private lastLoadedStudentId: LocalUserId | null = null;
 
-  protected topic = signal('Límites y continuidad');
+  constructor() {
+    effect(() => {
+      const id = this.studentId();
+      if (!isValidStudentId(id)) {
+        this.lastLoadedStudentId = null;
+        this.activities.set([]);
+        this.state.set('missing-student');
+        return;
+      }
+      if (this.lastLoadedStudentId !== id) {
+        this.lastLoadedStudentId = id;
+        this.loadActivities(id);
+      }
+    });
+  }
 
-  protected difficulty = signal<Difficulty>('Intermedia');
+  protected reload(): void {
+    const id = this.studentId();
+    if (!isValidStudentId(id)) {
+      this.state.set('missing-student');
+      return;
+    }
+    this.loadActivities(id);
+  }
 
-  protected quantity = signal(5);
+  private loadActivities(studentId: LocalUserId): void {
+    this.state.set('loading');
+    this.error.set('');
+    this.actionError.set('');
 
+    this.academic
+      .getStudentActivities(studentId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list) => {
+          this.activities.set(list ?? []);
+          this.state.set('ready');
+        },
+        error: (err: unknown) => {
+          this.error.set(describeAcademicError(err, 'tus actividades y ejercicios'));
+          this.state.set('error');
+        },
+      });
+  }
 
-  // EJERCICIOS
-
-  protected exercises = signal<Exercise[]>([]);
-
-  protected generated = signal(false);
-
-  protected feedback = signal('');
-
-
-  // ESTADÍSTICAS
-
-  protected answeredCount = computed(() =>
-    this.exercises().filter(exercise => exercise.submitted).length
-  );
-
-  protected totalCount = computed(() =>
-    this.exercises().length
-  );
-
-  protected completionPercentage = computed(() => {
-
-    const total = this.totalCount();
-
-    if (total === 0) {
-      return 0;
+  protected completeActivity(activity: ActivityResponse): void {
+    if (activity.status === 'COMPLETADA' || this.isCompleting(activity.id)) return;
+    const id = this.studentId();
+    if (!isValidStudentId(id)) {
+      this.actionError.set('No se encontró tu perfil de estudiante sincronizado.');
+      return;
     }
 
-    return Math.round((this.answeredCount() / total) * 100);
+    this.actionFeedback.set('');
+    this.actionError.set('');
+    this.completingIds.update((set) => new Set(set).add(activity.id));
 
+    this.academic
+      .completeActivity(id, activity.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.completingIds.update((set) => {
+            const next = new Set(set);
+            next.delete(activity.id);
+            return next;
+          });
+          this.activities.update((current) =>
+            current.map((item) => (item.id === updated.id ? updated : item)),
+          );
+          this.actionFeedback.set(
+            `¡Listo! La actividad "${updated.type}" (#${updated.id}) quedó marcada como completada y tu progreso global fue actualizado.`,
+          );
+        },
+        error: (err: unknown) => {
+          this.completingIds.update((set) => {
+            const next = new Set(set);
+            next.delete(activity.id);
+            return next;
+          });
+          this.actionError.set(describeAcademicError(err, 'la actividad seleccionada'));
+        },
+      });
+  }
+
+  protected isCompleting(activityId: number): boolean {
+    return this.completingIds().has(activityId);
+  }
+
+  protected setFilter(filter: FilterOption): void {
+    this.selectedFilter.set(filter);
+  }
+
+  protected readonly filteredActivities = computed(() => {
+    const filter = this.selectedFilter();
+    const list = this.activities();
+    if (filter === 'Todas') return list;
+    return list.filter((item) => item.status === filter);
   });
 
-
-  // PLANTILLAS DE DEMOSTRACIÓN
-
-  private readonly exerciseTemplates = [
-
-    (subject: string, topic: string) =>
-      `Explica con tus propias palabras qué significa ${topic} dentro de ${subject}. Identifica sus características principales.`,
-
-    (subject: string, topic: string) =>
-      `Describe un ejemplo práctico en el que se utilice ${topic}. Explica paso a paso cómo abordarías el problema.`,
-
-    (subject: string, topic: string) =>
-      `¿Cuáles son los conceptos fundamentales que necesitas conocer antes de trabajar con ${topic}? Explica su relación.`,
-
-    (subject: string, topic: string) =>
-      `Identifica un error frecuente al estudiar ${topic} y explica qué procedimiento seguirías para evitarlo.`,
-
-    (subject: string, topic: string) =>
-      `Plantea una situación relacionada con ${topic} y describe cómo aplicarías los conocimientos de ${subject} para resolverla.`,
-
-    (subject: string, topic: string) =>
-      `Compara dos métodos o procedimientos que pueden utilizarse para trabajar con ${topic}. Explica sus diferencias.`,
-
-    (subject: string, topic: string) =>
-      `¿Qué propiedades o reglas son importantes al resolver problemas de ${topic}? Explica cuándo se utilizan.`,
-
-    (subject: string, topic: string) =>
-      `Analiza un problema relacionado con ${topic}. Describe qué información necesitas y cuál sería tu procedimiento.`,
-
-    (subject: string, topic: string) =>
-      `Explica cómo comprobarías que un resultado obtenido al trabajar con ${topic} es correcto.`,
-
-    (subject: string, topic: string) =>
-      `Relaciona ${topic} con otro tema de ${subject} y explica por qué es importante comprender ambos.`
-  ];
-
-
-  // ACTUALIZAR MATERIA
-
-protected updateSubject(event: Event): void {
-
-  const select = event.target as HTMLSelectElement;
-  const subject = select.value;
-
-  this.selectedSubject.set(subject);
-
-  const defaultTopics: Record<string, string> = {
-    'Cálculo diferencial': 'Límites y continuidad',
-    'Programación': 'Estructuras de control',
-    'Álgebra lineal': 'Matrices y operaciones',
-    'Física': 'Movimiento rectilíneo'
-  };
-
-  this.topic.set(defaultTopics[subject] ?? '');
-
-}
-
-
-  // ACTUALIZAR TEMA
-
-  protected updateTopic(event: Event): void {
-
-    const input = event.target as HTMLInputElement;
-
-    this.topic.set(input.value);
-
-  }
-
-
-  // ACTUALIZAR DIFICULTAD
-
-  protected setDifficulty(value: Difficulty): void {
-
-    this.difficulty.set(value);
-
-  }
-
-
-  // ACTUALIZAR CANTIDAD
-
-  protected updateQuantity(event: Event): void {
-
-    const input = event.target as HTMLInputElement;
-
-    const value = Number(input.value);
-
-    this.quantity.set(
-      Math.min(10, Math.max(3, value))
-    );
-
-  }
-
-
-  // GENERAR EJERCICIOS DE DEMOSTRACIÓN
-
-  protected generateExercises(): void {
-
-    const topic = this.topic().trim();
-
-    if (!topic) {
-
-      this.feedback.set('Escribe un tema para generar la práctica.');
-
-      return;
-
-    }
-
-    const subject = this.selectedSubject();
-
-    const difficulty = this.difficulty();
-
-    const quantity = this.quantity();
-
-    const generatedExercises: Exercise[] = Array.from(
-      { length: quantity },
-      (_, index) => ({
-
-        id: Date.now() + index,
-
-        title: `Ejercicio ${index + 1}`,
-
-        instruction: this.exerciseTemplates[index](
-          subject,
-          topic
-        ),
-
-        difficulty,
-
-        answer: '',
-
-        submitted: false
-
-      })
-    );
-
-    this.exercises.set(generatedExercises);
-
-    this.generated.set(true);
-
-    this.feedback.set('');
-
-  }
-
-
-  // ACTUALIZAR RESPUESTA
-
-  protected updateAnswer(id: number, event: Event): void {
-
-    const textarea = event.target as HTMLTextAreaElement;
-
-    this.exercises.update(current =>
-      current.map(exercise =>
-        exercise.id === id
-          ? {
-              ...exercise,
-              answer: textarea.value,
-              submitted: false
-            }
-          : exercise
-      )
-    );
-
-  }
-
-
-  // REGISTRAR RESPUESTA
-
-  protected submitAnswer(id: number): void {
-
-    const exercise = this.exercises().find(
-      item => item.id === id
-    );
-
-    if (!exercise || !exercise.answer.trim()) {
-      return;
-    }
-
-    this.exercises.update(current =>
-      current.map(item =>
-        item.id === id
-          ? { ...item, submitted: true }
-          : item
-      )
-    );
-
-  }
-
-
-  // REINICIAR PRÁCTICA
-
-  protected resetExercises(): void {
-
-    this.exercises.set([]);
-
-    this.generated.set(false);
-
-    this.feedback.set('');
-
-    this.quantity.set(5);
-
-  }
-
+  protected readonly totalCount = computed(() => this.activities().length);
+
+  protected readonly completedCount = computed(
+    () => this.activities().filter((item) => item.status === 'COMPLETADA').length,
+  );
+
+  protected readonly pendingCount = computed(
+    () => this.activities().filter((item) => item.status === 'PENDIENTE').length,
+  );
+
+  protected readonly completionPercentage = computed(() => {
+    const total = this.totalCount();
+    if (total === 0) return 0;
+    return Math.round((this.completedCount() / total) * 100);
+  });
+
+  protected readonly activityStatusLabel = activityStatusLabel;
 }

@@ -913,3 +913,65 @@
     height: 110px;
   }
 }
+
+/* ESTADOS REALES */
+
+.refresh-btn {
+  cursor: pointer;
+}
+
+.refresh-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.state-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 36px 22px;
+  text-align: center;
+}
+
+.state-card h2 {
+  margin: 6px 0 4px;
+  font-size: 18px;
+}
+
+.state-card p {
+  max-width: 480px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.error-card {
+  border-color: var(--danger);
+}
+
+.retry-top {
+  margin-top: 12px;
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.action-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.evaluation-icon {
+  font-size: 13px;
+}
+

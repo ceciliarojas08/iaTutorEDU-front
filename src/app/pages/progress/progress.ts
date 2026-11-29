@@ -1,305 +1,176 @@
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 
-import { Component, computed, signal } from '@angular/core';
+import {
+  AcademicService,
+  ActivityResponse,
+  EvaluationResponse,
+  PlanSubjectResponse,
+  PlanSubjectStatus,
+  ProgressResponse,
+  SubjectColor,
+  activityStatusLabel,
+  clampPercentage,
+  describeAcademicError,
+  isValidStudentId,
+  planSubjectStatusLabel,
+  subjectColorByIndex,
+  subjectSymbolByName,
+} from '../../core/services/academic.service';
+import { AuthService, LocalUserId } from '../../core/services/auth.service';
 
-type ActivityPeriod = 'Semana' | 'Mes';
+type LoadState = 'missing-student' | 'loading' | 'ready' | 'error';
 
-interface SubjectProgress {
-  id: string;
+export interface SubjectProgressView {
+  subjectId: number;
   name: string;
   progress: number;
-  completedTopics: number;
-  totalTopics: number;
-  color: string;
-  status: string;
-}
-
-interface ChartItem {
-  label: string;
-  minutes: number;
-  height: number;
-}
-
-interface AcademicActivity {
-  id: number;
-  title: string;
-  description: string;
-  date: string;
-  type: 'study' | 'exercise' | 'evaluation';
-  status: string;
+  status: PlanSubjectStatus;
+  statusLabel: string;
+  color: SubjectColor;
+  symbol: string;
 }
 
 @Component({
   selector: 'app-progress',
-  imports: [],
+  imports: [RouterLink],
   templateUrl: './progress.html',
-  styleUrl: './progress.scss'
+  styleUrl: './progress.scss',
 })
 export class Progress {
+  private readonly auth = inject(AuthService);
+  private readonly academic = inject(AcademicService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  // PROGRESO POR MATERIA
+  protected readonly studentId = this.auth.studentId;
 
-  protected readonly subjects: SubjectProgress[] = [
-    {
-      id: 'programacion',
-      name: 'Programación',
-      progress: 80,
-      completedTopics: 8,
-      totalTopics: 10,
-      color: 'blue',
-      status: 'Buen dominio'
-    },
-    {
-      id: 'calculo',
-      name: 'Cálculo diferencial',
-      progress: 67,
-      completedTopics: 6,
-      totalTopics: 9,
-      color: 'purple',
-      status: 'En desarrollo'
-    },
-    {
-      id: 'algebra',
-      name: 'Álgebra lineal',
-      progress: 45,
-      completedTopics: 4,
-      totalTopics: 9,
-      color: 'orange',
-      status: 'Requiere práctica'
-    },
-    {
-      id: 'fisica',
-      name: 'Física',
-      progress: 30,
-      completedTopics: 3,
-      totalTopics: 10,
-      color: 'green',
-      status: 'Requiere atención'
+  // Progreso principal desde /api/v1/academic/progress/{studentId}
+  protected readonly progressState = signal<LoadState>('loading');
+  protected readonly progressData = signal<ProgressResponse | null>(null);
+  protected readonly progressError = signal('');
+
+  // Actividades y evaluaciones reales para enriquecer el resumen reciente
+  protected readonly activities = signal<ActivityResponse[]>([]);
+  protected readonly evaluations = signal<EvaluationResponse[]>([]);
+
+  private lastLoadedStudentId: LocalUserId | null = null;
+
+  constructor() {
+    effect(() => {
+      const id = this.studentId();
+      if (!isValidStudentId(id)) {
+        this.lastLoadedStudentId = null;
+        this.progressData.set(null);
+        this.activities.set([]);
+        this.evaluations.set([]);
+        this.progressState.set('missing-student');
+        return;
+      }
+      if (this.lastLoadedStudentId !== id) {
+        this.lastLoadedStudentId = id;
+        this.loadStudentData(id);
+      }
+    });
+  }
+
+  protected reload(): void {
+    const id = this.studentId();
+    if (!isValidStudentId(id)) {
+      this.progressState.set('missing-student');
+      return;
     }
-  ];
+    this.loadStudentData(id);
+  }
 
+  private loadStudentData(studentId: LocalUserId): void {
+    this.progressState.set('loading');
+    this.progressError.set('');
 
-  // ACTIVIDAD SEMANAL DE DEMOSTRACIÓN
+    this.academic
+      .getStudentProgress(studentId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          this.progressData.set({
+            ...data,
+            subjects: data.subjects ?? [],
+          });
+          this.progressState.set('ready');
+        },
+        error: (err: unknown) => {
+          this.progressError.set(describeAcademicError(err, 'tu progreso académico'));
+          this.progressState.set('error');
+        },
+      });
 
-  private readonly weeklyData: ChartItem[] = [
-    { label: 'Lun', minutes: 35, height: 44 },
-    { label: 'Mar', minutes: 55, height: 69 },
-    { label: 'Mié', minutes: 40, height: 50 },
-    { label: 'Jue', minutes: 75, height: 94 },
-    { label: 'Vie', minutes: 50, height: 63 },
-    { label: 'Sáb', minutes: 20, height: 25 },
-    { label: 'Dom', minutes: 0, height: 0 }
-  ];
+    this.academic
+      .getStudentActivities(studentId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list) => this.activities.set(list ?? []),
+        error: () => this.activities.set([]),
+      });
 
+    this.academic
+      .getStudentEvaluations(studentId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list) => this.evaluations.set(list ?? []),
+        error: () => this.evaluations.set([]),
+      });
+  }
 
-  // ACTIVIDAD MENSUAL DE DEMOSTRACIÓN
-
-  private readonly monthlyData: ChartItem[] = [
-    { label: 'Semana 1', minutes: 180, height: 75 },
-    { label: 'Semana 2', minutes: 220, height: 92 },
-    { label: 'Semana 3', minutes: 165, height: 69 },
-    { label: 'Semana 4', minutes: 240, height: 100 }
-  ];
-
-
-  // ACTIVIDAD RECIENTE DE DEMOSTRACIÓN
-
-  protected readonly recentActivities: AcademicActivity[] = [
-    {
-      id: 1,
-      title: 'Tema completado',
-      description: 'Estructuras de control · Programación',
-      date: 'Hoy',
-      type: 'study',
-      status: 'Completado'
-    },
-    {
-      id: 2,
-      title: 'Práctica de ejercicios',
-      description: 'Arreglos y matrices · Programación',
-      date: 'Ayer',
-      type: 'exercise',
-      status: 'Registrada'
-    },
-    {
-      id: 3,
-      title: 'Evaluación realizada',
-      description: 'Fundamentos de cálculo',
-      date: 'Hace 2 días',
-      type: 'evaluation',
-      status: 'Finalizada'
-    },
-    {
-      id: 4,
-      title: 'Tema en progreso',
-      description: 'Límites y continuidad · Cálculo diferencial',
-      date: 'Hace 3 días',
-      type: 'study',
-      status: 'En progreso'
-    }
-  ];
-
-
-  // FORTALEZAS Y TEMAS POR REFORZAR
-
-  protected readonly strengths = [
-    {
-      title: 'Estructuras de control',
-      subject: 'Programación',
-      description: 'Buen manejo de condiciones y ciclos.'
-    },
-    {
-      title: 'Fundamentos de programación',
-      subject: 'Programación',
-      description: 'Comprensión de conceptos básicos.'
-    },
-    {
-      title: 'Reglas de derivación',
-      subject: 'Cálculo diferencial',
-      description: 'Avance favorable en procedimientos.'
-    }
-  ];
-
-
-  protected readonly improvementAreas = [
-    {
-      title: 'Límites y continuidad',
-      subject: 'Cálculo diferencial',
-      recommendation: 'Reforzar conceptos y resolución de ejercicios.'
-    },
-    {
-      title: 'Matrices y operaciones',
-      subject: 'Álgebra lineal',
-      recommendation: 'Practicar operaciones y determinantes.'
-    },
-    {
-      title: 'Movimiento rectilíneo',
-      subject: 'Física',
-      recommendation: 'Repasar velocidad, posición y aceleración.'
-    }
-  ];
-
-
-  // FILTRO DE ACTIVIDAD
-
-  protected period = signal<ActivityPeriod>('Semana');
-
-
-  protected chartData = computed(() =>
-    this.period() === 'Semana'
-      ? this.weeklyData
-      : this.monthlyData
+  protected readonly overallProgress = computed(() =>
+    clampPercentage(this.progressData()?.globalPercentage),
   );
 
-
-  // ESTADÍSTICAS CALCULADAS
-
-  protected completedTopics = computed(() =>
-    this.subjects.reduce(
-      (total, subject) => total + subject.completedTopics,
-      0
-    )
+  protected readonly completedActivities = computed(
+    () => this.progressData()?.completedActivities ?? 0,
   );
 
-  protected totalTopics = computed(() =>
-    this.subjects.reduce(
-      (total, subject) => total + subject.totalTopics,
-      0
-    )
+  protected readonly totalActivities = computed(
+    () => this.progressData()?.totalActivities ?? 0,
   );
 
-  protected overallProgress = computed(() => {
+  protected readonly pendingActivities = computed(() =>
+    Math.max(0, this.totalActivities() - this.completedActivities()),
+  );
 
-    const total = this.totalTopics();
-
-    if (total === 0) {
-      return 0;
-    }
-
-    return Math.round(
-      (this.completedTopics() / total) * 100
-    );
-
+  protected readonly subjects = computed<SubjectProgressView[]>(() => {
+    const raw = this.progressData()?.subjects ?? [];
+    return raw.map((item: PlanSubjectResponse, index: number) => ({
+      subjectId: item.subjectId,
+      name: item.name,
+      progress: clampPercentage(item.progressPercent),
+      status: item.status,
+      statusLabel: planSubjectStatusLabel(item.status),
+      color: subjectColorByIndex(index),
+      symbol: subjectSymbolByName(item.name),
+    }));
   });
 
-
-  // TIEMPO DE ESTUDIO
-
-  protected totalStudyMinutes = computed(() =>
-    this.chartData().reduce(
-      (total, activity) => total + activity.minutes,
-      0
-    )
-  );
-
-  protected totalStudyLabel = computed(() => {
-
-    const minutes = this.totalStudyMinutes();
-
-    const hours = Math.floor(minutes / 60);
-
-    const remainingMinutes = minutes % 60;
-
-    return hours > 0
-      ? `${hours} h ${remainingMinutes} min`
-      : `${remainingMinutes} min`;
-
+  protected readonly averageSubjectProgress = computed(() => {
+    const list = this.subjects();
+    if (list.length === 0) return 0;
+    const sum = list.reduce((acc, s) => acc + s.progress, 0);
+    return Math.round(sum / list.length);
   });
 
+  protected readonly strengths = computed(() =>
+    this.subjects().filter((s) => s.progress >= 70 || s.status === 'COMPLETADA'),
+  );
 
-  // CAMBIAR PERIODO DEL GRÁFICO
+  protected readonly improvementAreas = computed(() =>
+    this.subjects().filter((s) => s.progress < 70 && s.status !== 'COMPLETADA'),
+  );
 
-  protected setPeriod(period: ActivityPeriod): void {
+  protected readonly averageEvaluationScore = computed(() => {
+    const evals = this.evaluations();
+    if (evals.length === 0) return null;
+    const sum = evals.reduce((acc, e) => acc + (Number(e.score) || 0), 0);
+    return Math.round(sum / evals.length);
+  });
 
-    this.period.set(period);
-
-  }
-
-
-  // ICONOS DE LAS ACTIVIDADES
-
-  protected getActivityIcon(type: AcademicActivity['type']): string {
-
-    switch (type) {
-
-      case 'study':
-        return '▤';
-
-      case 'exercise':
-        return '✎';
-
-      case 'evaluation':
-        return '☑';
-
-      default:
-        return '•';
-
-    }
-
-  }
-
-  
-protected getSubjectIcon(id: string): string {
-
-  switch (id) {
-
-    case 'calculo':
-      return '∑';
-
-    case 'programacion':
-      return '⌘';
-
-    case 'algebra':
-      return '▦';
-
-    case 'fisica':
-      return '◉';
-
-    default:
-      return '✦';
-
-  }
-
-}
-
-
+  protected readonly activityStatusLabel = activityStatusLabel;
 }

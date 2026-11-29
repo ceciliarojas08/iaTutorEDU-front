@@ -109,8 +109,25 @@
         <span class="eyebrow">OPCIONES DISPONIBLES</span>
         <h2>Elige tu plan</h2>
         <p>
-          Precios y duración vigentes. El pago se realiza con tarjeta en la página segura de Stripe.
+          Precios y duración vigentes. Paga con tarjeta en la página segura de Stripe o con el saldo de tu monedero.
         </p>
+      </div>
+
+      <div class="wallet-balance" [attr.aria-busy]="wallet().state === 'loading'" aria-live="polite">
+        <span class="section-label">SALDO DEL MONEDERO</span>
+        @switch (wallet().state) {
+          @case ('loading') {
+            <strong>Cargando…</strong>
+          }
+          @case ('error') {
+            <strong>No disponible</strong>
+            <button type="button" class="link-button" (click)="loadWallet()">Reintentar</button>
+          }
+          @case ('ready') {
+            <strong>{{ formatMoney(wallet().data?.balance, wallet().data?.currency) }}</strong>
+            <a routerLink="/monedero">Ver monedero</a>
+          }
+        }
       </div>
     </div>
 
@@ -119,6 +136,22 @@
         <span class="notice-icon">!</span>
 
         <p>{{ error() }}</p>
+
+        <button
+          type="button"
+          class="close-notice"
+          (click)="clearNotice()"
+          aria-label="Cerrar aviso">
+          ×
+        </button>
+      </div>
+    }
+
+    @if (success()) {
+      <div class="notice notice-success" role="status">
+        <span class="notice-icon">✓</span>
+
+        <p>{{ success() }}</p>
 
         <button
           type="button"
@@ -169,7 +202,7 @@
             <article
               class="plan-card"
               [class.active]="isCurrentPlan(plan)"
-              [class.selected]="isProcessing(plan)">
+              [class.selected]="isProcessing(plan) || isWalletProcessing(plan)">
 
               <div class="plan-card-header">
                 <div class="plan-icon">
@@ -196,13 +229,32 @@
                 type="button"
                 class="plan-button"
                 [class.selected-button]="isProcessing(plan)"
-                [disabled]="processingPlan() !== null || isCurrentPlan(plan)"
+                [disabled]="busy() || isCurrentPlan(plan)"
                 [attr.aria-busy]="isProcessing(plan)"
                 (click)="purchase(plan)">
 
                 {{ getPlanButtonLabel(plan) }}
 
               </button>
+
+              @if (!isCurrentPlan(plan)) {
+                <button
+                  type="button"
+                  class="plan-button wallet-button"
+                  [class.selected-button]="isWalletProcessing(plan)"
+                  [disabled]="!canPayWithWallet(plan)"
+                  [attr.aria-busy]="isWalletProcessing(plan)"
+                  [attr.aria-describedby]="walletHint(plan) ? 'wallet-hint-' + plan.id : null"
+                  (click)="purchaseWithWallet(plan)">
+
+                  {{ getWalletButtonLabel(plan) }}
+
+                </button>
+
+                @if (walletHint(plan); as hint) {
+                  <span class="wallet-hint" [id]="'wallet-hint-' + plan.id">{{ hint }}</span>
+                }
+              }
 
             </article>
           } @empty {
@@ -323,9 +375,11 @@
     <div>
       <strong>Información importante</strong>
       <p>
-        Los pagos se procesan con Stripe. Al contratar un plan serás
-        redirigido a su página segura y tu membresía se activa
-        automáticamente cuando Stripe confirma el pago.
+        Los pagos con tarjeta se procesan con Stripe: serás redirigido a su
+        página segura y tu membresía se activa automáticamente cuando Stripe
+        confirma el pago. Al pagar con monedero, el precio se descuenta de tu
+        saldo y la membresía se activa al instante, reemplazando la vigente
+        sin prorrateo ni reembolso.
       </p>
     </div>
   </section>

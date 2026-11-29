@@ -1,4 +1,3 @@
-
 <div class="study-plan-page">
 
   <!-- ENCABEZADO -->
@@ -10,121 +9,240 @@
       <h1>Mi plan de estudio <span>✦</span></h1>
 
       <p>
-        Organiza tus materias, establece tus horarios y avanza a tu propio ritmo.
+        Consulta el objetivo de tu plan académico, tus materias asignadas y el avance real en cada una.
       </p>
     </div>
 
     <button
       type="button"
       class="edit-plan-button"
-      (click)="editPlan()">
+      [disabled]="planState() === 'loading'"
+      (click)="reload()">
 
-      <span>✎</span>
-      {{ isEditing() ? 'Cerrar edición' : 'Editar mi plan' }}
+      <span>↻</span>
+      Actualizar plan
 
     </button>
 
   </section>
 
 
-  <!-- RESUMEN DEL PLAN -->
-  <section class="overview-grid">
+  <!-- ESTADO: PERFIL DE ESTUDIANTE NO SINCRONIZADO -->
+  @if (planState() === 'missing-student') {
 
-    <article class="overview-card progress-overview">
-
-      <div class="overview-icon purple-icon">◒</div>
-
-      <span>PROGRESO DEL PLAN</span>
-
-      <strong>{{ overallProgress() }}%</strong>
-
-      <div class="progress-track">
-        <div
-          class="progress-fill"
-          [style.width.%]="overallProgress()">
-        </div>
+    <section class="content-panel state-panel">
+      <div class="empty-subjects">
+        <span>ⓘ</span>
+        <strong>Sincronizando tu perfil de estudiante…</strong>
+        <p>
+          Aún no contamos con el identificador de tu perfil académico. Si este mensaje permanece,
+          vuelve a iniciar sesión para sincronizar tu cuenta.
+        </p>
       </div>
-
-      <small>
-        {{ completedTopics() }} de {{ totalTopics() }} temas completados
-      </small>
-
-    </article>
-
-
-    <article class="overview-card">
-
-      <div class="overview-icon blue-icon">▤</div>
-
-      <span>MATERIAS SELECCIONADAS</span>
-
-      <strong>{{ selectedSubjects().length }}</strong>
-
-      <small>Asignaturas en tu plan</small>
-
-    </article>
-
-
-    <article class="overview-card">
-
-      <div class="overview-icon orange-icon">◷</div>
-
-      <span>TIEMPO PENDIENTE</span>
-
-      <strong>{{ totalStudyMinutes() }} <small>min</small></strong>
-
-      <small>Tiempo estimado de estudio</small>
-
-    </article>
-
-  </section>
-
-
-  <!-- MENSAJE DE CONFIRMACIÓN -->
-  @if (planSaved()) {
-
-    <div class="success-message">
-      <span>✓</span>
-      Tu plan de estudio se actualizó correctamente.
-    </div>
+    </section>
 
   }
 
 
-  <!-- EDICIÓN DE PREFERENCIAS -->
-  @if (isEditing()) {
+  <!-- ESTADO: CARGANDO PLAN -->
+  @if (planState() === 'loading') {
 
-    <section class="edit-panel">
+    <section class="content-panel state-panel">
+      <div class="empty-subjects">
+        <span>◷</span>
+        <strong>Cargando tu plan de estudio…</strong>
+        <p>Estamos consultando tu plan académico y el avance de tus materias.</p>
+      </div>
+    </section>
 
-      <div class="panel-heading">
-        <div>
-          <h2>Personaliza tu plan</h2>
-          <p>Selecciona las materias, los días y tu horario preferido.</p>
+  }
+
+
+  <!-- ESTADO: ERROR AL CARGAR PLAN -->
+  @if (planState() === 'error') {
+
+    <section class="content-panel state-panel error-panel">
+      <div class="empty-subjects">
+        <span>!</span>
+        <strong>No pudimos cargar tu plan de estudio</strong>
+        <p>{{ planError() }}</p>
+        <button type="button" class="save-button retry-btn" (click)="reload()">
+          Reintentar
+        </button>
+      </div>
+    </section>
+
+  }
+
+
+  <!-- ESTADO: SIN PLAN ASIGNADO (404 O VACÍO) -->
+  @if (planState() === 'empty') {
+
+    <section class="content-panel state-panel">
+      <div class="empty-subjects">
+        <span>▤</span>
+        <strong>Aún no tienes un plan de estudio asignado</strong>
+        <p>
+          Tu asesor académico o el diagnóstico inicial estructurarán tu plan con las materias y
+          objetivos recomendados para ti.
+        </p>
+        <div class="empty-actions">
+          <a routerLink="/diagnostico" class="save-button action-link">Ir a evaluación diagnóstica</a>
+          <a routerLink="/tutor-ia" class="cancel-button action-link">Consultar al Tutor IA</a>
+        </div>
+      </div>
+    </section>
+
+  }
+
+
+  <!-- ESTADO: PLAN ACADÉMICO CARGADO -->
+  @if (planState() === 'ready' && plan(); as currentPlan) {
+
+    <!-- RESUMEN DEL PLAN -->
+    <section class="overview-grid">
+
+      <article class="overview-card progress-overview">
+
+        <div class="overview-icon purple-icon">◒</div>
+
+        <span>AVANCE PROMEDIO DEL PLAN</span>
+
+        <strong>{{ averagePlanProgress() }}%</strong>
+
+        <div class="progress-track">
+          <div
+            class="progress-fill"
+            [style.width.%]="averagePlanProgress()">
+          </div>
         </div>
 
-        <span class="edit-badge">EDICIÓN</span>
-      </div>
+        <small>
+          {{ completedSubjectsCount() }} de {{ totalSubjectsCount() }} materias completadas
+        </small>
+
+      </article>
 
 
-      <div class="edit-section">
+      <article class="overview-card">
 
-        <h3>Materias que deseas estudiar</h3>
+        <div class="overview-icon blue-icon">▤</div>
 
-        <div class="subject-selection">
+        <span>MATERIAS EN TU PLAN</span>
 
-          @for (subject of subjects(); track subject.id) {
+        <strong>{{ totalSubjectsCount() }}</strong>
+
+        <small>{{ inProgressSubjectsCount() }} en curso actualmente</small>
+
+      </article>
+
+
+      <article class="overview-card">
+
+        <div class="overview-icon orange-icon">✦</div>
+
+        <span>OBJETIVO ACADÉMICO</span>
+
+        <p class="objective-text">{{ currentPlan.objective }}</p>
+
+        <small>Plan #{{ currentPlan.planId }}</small>
+
+      </article>
+
+    </section>
+
+
+    <!-- CONTENIDO PRINCIPAL: MATERIAS DEL PLAN -->
+    <section class="study-content-grid">
+
+      <!-- RESUMEN DE MATERIAS Y BARRAS DE PROGRESO -->
+      <article class="content-panel subjects-panel">
+
+        <div class="panel-heading">
+
+          <div>
+            <h2>Avance por materia</h2>
+            <p>Porcentaje de progreso reportado en cada asignatura de tu plan.</p>
+          </div>
+
+          <span class="count-label">
+            {{ planSubjects().length }} materias
+          </span>
+
+        </div>
+
+
+        <div class="subjects-list">
+
+          @for (subject of planSubjects(); track subject.subjectId) {
+
+            <div class="subject-card">
+
+              <div class="subject-card-top">
+
+                <div class="subject-symbol" [class]="subject.color + '-subject'">
+                  <span>{{ subject.symbol }}</span>
+                </div>
+
+                <div class="subject-information">
+                  <strong>{{ subject.name }}</strong>
+                  <small>
+                    {{ subject.educationLevel ? subject.educationLevel + ' · ' : '' }}{{ subject.statusLabel }}
+                  </small>
+                </div>
+
+                <span class="subject-percentage">
+                  {{ subject.progress }}%
+                </span>
+
+              </div>
+
+
+              <div class="progress-track subject-progress">
+                <div
+                  class="progress-fill"
+                  [class]="subject.color + '-fill'"
+                  [style.width.%]="subject.progress">
+                </div>
+              </div>
+
+            </div>
+
+          }
+
+        </div>
+
+      </article>
+
+
+      <!-- DETALLE Y FILTRO POR ESTADO -->
+      <article class="content-panel topics-panel">
+
+        <div class="panel-heading">
+
+          <div>
+            <h2>Detalle del plan académico</h2>
+            <p>Filtra tus asignaturas según su estado de avance dentro del plan.</p>
+          </div>
+
+          <span class="count-label">
+            {{ filteredPlanSubjects().length }} resultado(s)
+          </span>
+
+        </div>
+
+
+        <!-- FILTROS -->
+        <div class="topic-filters">
+
+          @for (filter of filterOptions; track filter.value) {
 
             <button
               type="button"
-              class="subject-option"
-              [class.chosen]="selectedSubjectIds().includes(subject.id)"
-              (click)="toggleSubject(subject.id)">
+              [class.selected]="selectedFilter() === filter.value"
+              (click)="changeFilter(filter.value)">
 
-              <span class="selection-indicator">
-                {{ selectedSubjectIds().includes(subject.id) ? '✓' : '+' }}
-              </span>
-
-              {{ subject.name }}
+              {{ filter.label }}
 
             </button>
 
@@ -132,340 +250,146 @@
 
         </div>
 
-      </div>
+
+        <!-- LISTA DE MATERIAS DETALLADA -->
+        <div class="topics-list">
+
+          @for (subject of filteredPlanSubjects(); track subject.subjectId) {
+
+            <div
+              class="topic-item"
+              [class.topic-completed]="subject.status === 'COMPLETADA'">
+
+              <div
+                class="topic-check"
+                [class.checked]="subject.status === 'COMPLETADA'">
+                {{ subject.status === 'COMPLETADA' ? '✓' : subject.symbol }}
+              </div>
 
 
-      <div class="edit-section">
+              <div class="topic-information">
 
-        <h3>Días disponibles</h3>
+                <div class="topic-title-row">
 
-        <div class="day-selection">
+                  <strong>{{ subject.name }}</strong>
 
-          @for (day of weekDays; track day) {
+                  <span
+                    class="priority-badge"
+                    [class.baja]="subject.status === 'COMPLETADA'"
+                    [class.media]="subject.status === 'EN_CURSO'"
+                    [class.alta]="subject.status === 'PENDIENTE'">
 
-            <button
-              type="button"
-              class="day-option"
-              [class.chosen]="selectedDays().includes(day)"
-              (click)="toggleDay(day)">
+                    {{ subject.statusLabel }}
 
-              {{ day.slice(0, 3) }}
+                  </span>
 
-            </button>
+                </div>
+
+                @if (subject.educationLevel) {
+                  <span class="topic-subject">
+                    Nivel educativo: {{ subject.educationLevel }}
+                  </span>
+                }
+
+                <p>
+                  Avance registrado: <strong>{{ subject.progress }}%</strong>
+                </p>
+
+                <small>ID de materia #{{ subject.subjectId }}</small>
+
+              </div>
+
+            </div>
+
+          } @empty {
+
+            <div class="empty-topics">
+
+              <span>✓</span>
+
+              <strong>No hay materias con este estado</strong>
+
+              <p>Selecciona otro filtro para visualizar el resto de tu plan.</p>
+
+            </div>
 
           }
 
         </div>
 
-      </div>
-
-
-      <div class="edit-section time-section">
-
-        <div>
-          <h3>Horario preferido</h3>
-          <p>Selecciona la hora en la que prefieres estudiar.</p>
-        </div>
-
-        <select
-          [value]="selectedTime()"
-          (change)="updateTime($event)">
-
-          @for (time of timeOptions; track time) {
-            <option [value]="time">{{ time }}</option>
-          }
-
-        </select>
-
-      </div>
-
-
-      @if (feedback()) {
-        <div class="form-feedback">
-          {{ feedback() }}
-        </div>
-      }
-
-
-      <div class="edit-actions">
-
-        <button
-          type="button"
-          class="cancel-button"
-          (click)="editPlan()">
-
-          Cancelar
-
-        </button>
-
-        <button
-          type="button"
-          class="save-button"
-          (click)="savePlan()">
-
-          Guardar cambios
-
-        </button>
-
-      </div>
+      </article>
 
     </section>
 
   }
 
 
-  <!-- CONTENIDO PRINCIPAL -->
-  <section class="study-content-grid">
-
-    <!-- MATERIAS -->
-    <article class="content-panel subjects-panel">
-
-      <div class="panel-heading">
-
-        <div>
-          <h2>Mis materias</h2>
-          <p>Consulta el avance de cada asignatura.</p>
-        </div>
-
-        <span class="count-label">
-          {{ selectedSubjects().length }} materias
-        </span>
-
-      </div>
-
-
-      <div class="subjects-list">
-
-        @for (subject of selectedSubjects(); track subject.id) {
-
-          <div class="subject-card">
-
-            <div class="subject-card-top">
-
-              <div class="subject-symbol" [class]="subject.color + '-subject'">
-                <span>
-                  {{
-  subject.id === 'calculo' ? '∑' :
-  subject.id === 'programacion' ? '{ }' :
-  subject.id === 'algebra' ? '▦' : '◉'
-}}
-                </span>
-              </div>
-
-              <div class="subject-information">
-                <strong>{{ subject.name }}</strong>
-                <small>{{ subject.code }}</small>
-              </div>
-
-              <span class="subject-percentage">
-                {{ subject.progress }}%
-              </span>
-
-            </div>
-
-
-            <div class="progress-track subject-progress">
-              <div
-                class="progress-fill"
-                [class]="subject.color + '-fill'"
-                [style.width.%]="subject.progress">
-              </div>
-            </div>
-
-          </div>
-
-        } @empty {
-
-          <div class="empty-subjects">
-            <span>▤</span>
-            <strong>No hay materias seleccionadas</strong>
-            <p>Edita tu plan para agregar asignaturas.</p>
-          </div>
-
-        }
-
-      </div>
-
-    </article>
-
-
-    <!-- TEMAS PRIORITARIOS -->
-    <article class="content-panel topics-panel">
-
-      <div class="panel-heading">
-
-        <div>
-          <h2>Temas por estudiar</h2>
-          <p>Organiza tus actividades pendientes.</p>
-        </div>
-
-        <span class="count-label">
-          {{ filteredTopics().length }} temas
-        </span>
-
-      </div>
-
-
-      <!-- FILTROS -->
-      <div class="topic-filters">
-
-        @for (
-          filter of ['Todos', 'Alta', 'Media', 'Baja', 'Completados', 'Pendientes'];
-          track filter
-        ) {
-
-          <button
-            type="button"
-            [class.selected]="selectedFilter() === filter"
-            (click)="changeFilter(filter)">
-
-            {{ filter }}
-
-          </button>
-
-        }
-
-      </div>
-
-
-      <!-- LISTA DE TEMAS -->
-      <div class="topics-list">
-
-        @for (topic of filteredTopics(); track topic.id) {
-
-          <div
-            class="topic-item"
-            [class.topic-completed]="topic.completed">
-
-            <button
-              type="button"
-              class="topic-check"
-              [class.checked]="topic.completed"
-              [attr.aria-label]="
-                topic.completed
-                  ? 'Marcar como pendiente'
-                  : 'Marcar como completado'
-              "
-              (click)="toggleTopic(topic.id)">
-
-              {{ topic.completed ? '✓' : '' }}
-
-            </button>
-
-
-            <div class="topic-information">
-
-              <div class="topic-title-row">
-
-                <strong>{{ topic.title }}</strong>
-
-                <span
-                  class="priority-badge"
-                  [class]="topic.priority.toLowerCase()">
-
-                  {{ topic.priority }}
-
-                </span>
-
-              </div>
-
-              <span class="topic-subject">
-                {{ topic.subject }}
-              </span>
-
-              <p>{{ topic.description }}</p>
-
-              <small>◷ {{ topic.duration }} minutos</small>
-
-            </div>
-
-          </div>
-
-        } @empty {
-
-          <div class="empty-topics">
-
-            <span>✓</span>
-
-            <strong>No hay temas en esta categoría</strong>
-
-            <p>Prueba con otro filtro o selecciona más materias.</p>
-
-          </div>
-
-        }
-
-      </div>
-
-    </article>
-
-  </section>
-
-
-  <!-- HORARIO SEMANAL -->
+  <!-- CATÁLOGO DE MATERIAS DISPONIBLES EN LA PLATAFORMA (/api/v1/academic/subjects) -->
   <section class="content-panel weekly-panel">
 
     <div class="panel-heading">
 
       <div>
-        <h2>Mi horario de estudio</h2>
-        <p>Distribución de tus actividades durante la semana.</p>
+        <h2>Catálogo de materias disponibles</h2>
+        <p>Asignaturas registradas en iaTutorEDU y su relación con tu plan actual.</p>
       </div>
 
-      <span class="schedule-label">HORARIO PERSONAL</span>
+      <span class="schedule-label">
+        @if (catalogState() === 'ready') {
+          {{ catalogSubjects().length }} MATERIAS
+        } @else {
+          CATÁLOGO ACADÉMICO
+        }
+      </span>
 
     </div>
 
+    @if (catalogState() === 'loading') {
+      <div class="empty-topics">
+        <span>◷</span>
+        <strong>Cargando catálogo de materias…</strong>
+      </div>
+    }
 
-    <div class="weekly-grid">
+    @if (catalogState() === 'error') {
+      <div class="empty-topics">
+        <span>!</span>
+        <strong>No se pudo cargar el catálogo de materias</strong>
+        <p>{{ catalogError() }}</p>
+        <button type="button" class="cancel-button retry-btn" (click)="loadCatalog()">
+          Reintentar catálogo
+        </button>
+      </div>
+    }
 
-      @for (day of weekDays; track day) {
+    @if (catalogState() === 'ready') {
 
-        <article class="day-column">
+      <div class="catalog-grid">
 
-          <div class="day-heading">
-            {{ day }}
+        @for (item of catalogSubjects(); track item.id) {
+
+          <article class="catalog-card" [class.in-plan]="isSubjectInPlan(item.id)">
+            <div class="catalog-card-top">
+              <strong>{{ item.name }}</strong>
+              @if (isSubjectInPlan(item.id)) {
+                <span class="in-plan-badge">En tu plan</span>
+              }
+            </div>
+            <small>Nivel: {{ item.educationLevel }}</small>
+          </article>
+
+        } @empty {
+
+          <div class="empty-topics">
+            <span>▤</span>
+            <strong>No hay materias registradas en el catálogo</strong>
           </div>
 
-          <div class="day-content">
+        }
 
-            @for (item of scheduleForDay(day); track item.id) {
+      </div>
 
-              <div class="schedule-item">
-
-                <span class="schedule-time">
-                  {{ item.time }}
-                </span>
-
-                <strong>{{ item.subject }}</strong>
-
-                <small>{{ item.activity }}</small>
-
-              </div>
-
-            } @empty {
-
-              <div class="no-activities">
-                <span>—</span>
-                <small>Sin actividades</small>
-              </div>
-
-            }
-
-          </div>
-
-        </article>
-
-      }
-
-    </div>
-
-
-    <div class="schedule-note">
-      <span>ⓘ</span>
-      Los horarios mostrados corresponden a las preferencias de estudio
-      registradas en este prototipo.
-    </div>
+    }
 
   </section>
 
@@ -473,7 +397,7 @@
   <!-- PIE -->
   <footer class="plan-footer">
     <span>iaTutorEDU · Mi plan de estudio</span>
-    <span>Organiza tu aprendizaje a tu propio ritmo.</span>
+    <span>Datos sincronizados con tu expediente académico.</span>
   </footer>
 
 </div>

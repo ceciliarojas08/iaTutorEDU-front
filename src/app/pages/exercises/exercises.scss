@@ -774,3 +774,85 @@
     flex-direction: column;
   }
 }
+
+/* ESTADOS Y ACCIONES REALES */
+
+.refresh-btn {
+  cursor: pointer;
+}
+
+.refresh-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.error-practice {
+  border-color: var(--danger);
+}
+
+.retry-btn {
+  margin-top: 16px;
+}
+
+.action-link {
+  text-decoration: none;
+}
+
+.feedback-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 15px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-size: 11px;
+}
+
+.success-banner {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.error-banner {
+  border-color: var(--danger);
+  background: var(--orange-soft);
+  color: var(--danger);
+}
+
+.activity-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filter-pill {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.filter-pill.active {
+  background: var(--blue-soft);
+  color: var(--blue);
+  font-weight: 750;
+}
+
+.activity-type-title {
+  font-size: 14px !important;
+  font-weight: 700;
+  color: var(--text-primary) !important;
+}
+
+.complete-btn {
+  padding: 0 15px;
+  border-color: var(--primary);
+  background: var(--primary-button);
+  color: var(--on-accent);
+  font-size: 10px;
+}
+

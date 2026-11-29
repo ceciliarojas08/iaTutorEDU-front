@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AuthService as Auth0Service, IdToken } from '@auth0/auth0-angular';
-import { Observable, map, shareReplay } from 'rxjs';
+import { Observable, map, shareReplay, tap } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 
@@ -55,9 +55,45 @@ export interface AppUser {
   role: AppRole | null;
 }
 
-/** Respuesta esperada de `POST /users/me/sync` (ajustar al contrato real del backend). */
+/** Los IDs locales pueden ser numéricos o UUID, según el contrato del backend. */
+export type LocalUserId = number | string;
+
+/** Respuesta de `POST /users/me/sync`. */
 export interface UserSyncResponse {
   isNewStudent: boolean;
+  /** Opcionales para admitir el fallback local que solo contiene `isNewStudent`. */
+  userId?: LocalUserId | null;
+  role?: AppRole | null;
+  studentId?: LocalUserId | null;
+  tutorId?: LocalUserId | null;
+  advisorId?: LocalUserId | null;
+}
+
+interface SyncedLocalProfile {
+  userId: LocalUserId | null;
+  role: AppRole | null;
+  studentId: LocalUserId | null;
+  tutorId: LocalUserId | null;
+  advisorId: LocalUserId | null;
+}
+
+const EMPTY_LOCAL_PROFILE: SyncedLocalProfile = {
+  userId: null,
+  role: null,
+  studentId: null,
+  tutorId: null,
+  advisorId: null,
+};
+
+const LOCAL_PROFILE_STORAGE_PREFIX = 'iatutoredu:synced-profile:v1:';
+
+function isLocalUserId(value: unknown): value is LocalUserId {
+  return (typeof value === 'number' && Number.isSafeInteger(value)) ||
+    (typeof value === 'string' && value.trim().length > 0);
+}
+
+function isNullableLocalUserId(value: unknown): value is LocalUserId | null {
+  return value === null || isLocalUserId(value);
 }
 
 function isAppRole(value: unknown): value is AppRole {
@@ -99,6 +135,18 @@ function browserOrigin(): string | undefined {
 export class AuthService {
   private readonly auth0 = inject(Auth0Service);
   private readonly http = inject(HttpClient);
+  private readonly localUserId = signal<LocalUserId | null>(null);
+  private readonly localRole = signal<AppRole | null>(null);
+  private readonly localStudentId = signal<LocalUserId | null>(null);
+  private readonly localTutorId = signal<LocalUserId | null>(null);
+  private readonly localAdvisorId = signal<LocalUserId | null>(null);
+  private storedProfileOwner: string | null = null;
+
+  /** IDs locales del backend, expuestos como signals de solo lectura. */
+  readonly userId = this.localUserId.asReadonly();
+  readonly studentId = this.localStudentId.asReadonly();
+  readonly tutorId = this.localTutorId.asReadonly();
+  readonly advisorId = this.localAdvisorId.asReadonly();
 
   readonly isLoading$ = this.auth0.isLoading$;
   readonly isAuthenticated$ = this.auth0.isAuthenticated$;
@@ -110,6 +158,7 @@ export class AuthService {
    */
   readonly user$: Observable<AppUser | null> = this.auth0.idTokenClaims$.pipe(
     map(toAppUser),
+    tap((user) => this.restoreLocalProfile(user?.id ?? null)),
     shareReplay({ bufferSize: 1, refCount: false }),
   );
   readonly roles$: Observable<AppRole[]> = this.user$.pipe(map((u) => u?.roles ?? []));
@@ -148,12 +197,96 @@ export class AuthService {
   }
 
   logout(): void {
+    this.clearLocalProfile();
     this.auth0.logout({ logoutParams: { returnTo: browserOrigin() } }).subscribe();
   }
 
   /** Sincroniza/crea el perfil del usuario autenticado en el backend (MySQL). */
   syncCurrentUser(): Observable<UserSyncResponse> {
-    return this.http.post<UserSyncResponse>(`${environment.apiBaseUrl}/users/me/sync`, {});
+    return this.http
+      .post<UserSyncResponse>(`${environment.apiBaseUrl}/users/me/sync`, {})
+      .pipe(tap((profile) => this.saveLocalProfile(profile)));
+  }
+
+  private storageKey(auth0Sub: string): string {
+    return `${LOCAL_PROFILE_STORAGE_PREFIX}${encodeURIComponent(auth0Sub)}`;
+  }
+
+  /** Restaura el perfil de esta identidad; así los IDs están disponibles después de F5. */
+  private restoreLocalProfile(auth0Sub: string | null): void {
+    this.setLocalProfile(EMPTY_LOCAL_PROFILE);
+    this.storedProfileOwner = auth0Sub;
+    if (!auth0Sub) return;
+
+    try {
+      const raw = globalThis.sessionStorage?.getItem(this.storageKey(auth0Sub));
+      if (!raw) return;
+      const value: unknown = JSON.parse(raw);
+      if (!value || typeof value !== 'object') return;
+      const profile = value as Partial<SyncedLocalProfile>;
+      if (
+        !isNullableLocalUserId(profile.userId) ||
+        !isNullableLocalUserId(profile.studentId) ||
+        !isNullableLocalUserId(profile.tutorId) ||
+        !isNullableLocalUserId(profile.advisorId) ||
+        !(profile.role === null || isAppRole(profile.role))
+      ) return;
+      this.setLocalProfile(profile as SyncedLocalProfile);
+    } catch {
+      // El perfil puede seguir usándose en memoria aunque sessionStorage no esté disponible.
+    }
+  }
+
+  private saveLocalProfile(response: UserSyncResponse): void {
+    const profile: SyncedLocalProfile = {
+      // Campos omitidos aparecen solo en el fallback de conectividad; conservan lo restaurado.
+      userId: response.userId === undefined
+        ? this.localUserId()
+        : isNullableLocalUserId(response.userId) ? response.userId : null,
+      role: response.role === undefined
+        ? this.localRole()
+        : response.role && isAppRole(response.role) ? response.role : null,
+      studentId: response.studentId === undefined
+        ? this.localStudentId()
+        : isNullableLocalUserId(response.studentId) ? response.studentId : null,
+      tutorId: response.tutorId === undefined
+        ? this.localTutorId()
+        : isNullableLocalUserId(response.tutorId) ? response.tutorId : null,
+      advisorId: response.advisorId === undefined
+        ? this.localAdvisorId()
+        : isNullableLocalUserId(response.advisorId) ? response.advisorId : null,
+    };
+    this.setLocalProfile(profile);
+
+    const auth0Sub = this.user()?.id;
+    this.storedProfileOwner = auth0Sub || null;
+    if (!auth0Sub) return;
+    try {
+      globalThis.sessionStorage?.setItem(this.storageKey(auth0Sub), JSON.stringify(profile));
+    } catch {
+      // La sincronización y los IDs en memoria siguen funcionando si el navegador bloquea storage.
+    }
+  }
+
+  private clearLocalProfile(): void {
+    const owner = this.storedProfileOwner ?? this.user()?.id ?? null;
+    if (owner) {
+      try {
+        globalThis.sessionStorage?.removeItem(this.storageKey(owner));
+      } catch {
+        // El cierre de Auth0 no debe depender del acceso a sessionStorage.
+      }
+    }
+    this.storedProfileOwner = null;
+    this.setLocalProfile(EMPTY_LOCAL_PROFILE);
+  }
+
+  private setLocalProfile(profile: SyncedLocalProfile): void {
+    this.localUserId.set(profile.userId);
+    this.localRole.set(profile.role);
+    this.localStudentId.set(profile.studentId);
+    this.localTutorId.set(profile.tutorId);
+    this.localAdvisorId.set(profile.advisorId);
   }
 
   /** Ruta de inicio por rol. Sin rol válido → ruta pública de acceso (sin guard, sin bucle). */

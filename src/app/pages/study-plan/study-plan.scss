@@ -799,3 +799,100 @@
     flex-direction: column;
   }
 }
+
+/* ESTADOS Y CATÁLOGO REAL */
+
+.edit-plan-button {
+  cursor: pointer;
+}
+
+.edit-plan-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.objective-text {
+  margin: 10px 0 4px;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+.state-panel {
+  padding: 28px 20px;
+}
+
+.error-panel {
+  border-color: var(--danger);
+}
+
+.retry-btn {
+  margin-top: 12px;
+  cursor: pointer;
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.action-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 11px;
+  margin-top: 18px;
+}
+
+.catalog-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.catalog-card.in-plan {
+  border-color: var(--primary);
+  background: var(--blue-soft);
+}
+
+.catalog-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.catalog-card-top strong {
+  color: var(--text-primary);
+  font-size: 11px;
+}
+
+.catalog-card small {
+  color: var(--text-muted);
+  font-size: 9px;
+}
+
+.in-plan-badge {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--primary-button);
+  color: var(--on-accent);
+  font-size: 8px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+

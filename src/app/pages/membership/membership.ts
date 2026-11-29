@@ -11,8 +11,10 @@ import {
   MembershipPlan,
   MyPayment,
   MySubscription,
+  MyWallet,
   StudentFinanceService,
   describeFinanceError,
+  describeWalletPurchaseError,
   durationLabel,
   formatDate,
   formatDateTime,
@@ -47,6 +49,13 @@ export class Membership {
   protected readonly catalog = signal<Resource<MembershipPlan[]>>(loading());
   protected readonly subscription = signal<Resource<MySubscription>>(loading());
   protected readonly history = signal<Resource<MyPayment[]>>(loading());
+  protected readonly wallet = signal<Resource<MyWallet>>(loading());
+
+  /** Saldo disponible del monedero, o `null` si aún no se conoce (cargando o error). */
+  protected readonly walletBalance = computed(() => {
+    const w = this.wallet();
+    return w.state === 'ready' && w.data ? w.data.balance : null;
+  });
 
   /** ID de la membresía vigente, o `null` si no hay suscripción activa. */
   protected readonly activeMembershipId = computed(() => {
@@ -62,7 +71,12 @@ export class Membership {
   // --- Checkout ---
   /** Plan cuyo checkout se está creando (bloquea todos los botones para evitar doble clic). */
   protected readonly processingPlan = signal<number | null>(null);
+  /** Plan que se está comprando con saldo del monedero. */
+  protected readonly walletProcessingPlan = signal<number | null>(null);
+  /** Hay una operación de pago en curso (Stripe o monedero): bloquea todos los botones de compra. */
+  protected readonly busy = computed(() => this.processingPlan() !== null || this.walletProcessingPlan() !== null);
   protected readonly notice = signal('');
+  protected readonly success = signal('');
   protected readonly error = signal('');
 
   // --- Helpers de presentación ---
@@ -86,11 +100,24 @@ export class Membership {
     }
   }
 
-  /** Las tres consultas se lanzan en paralelo y cada una gestiona su propio estado. */
+  /** Las cuatro consultas se lanzan en paralelo y cada una gestiona su propio estado. */
   protected loadAll(): void {
     this.loadCatalog();
     this.loadSubscription();
     this.loadHistory();
+    this.loadWallet();
+  }
+
+  protected loadWallet(): void {
+    this.wallet.set(loading());
+    this.finance
+      .getMyWallet()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (w) => this.wallet.set({ state: 'ready', data: w, error: '' }),
+        error: (err: unknown) =>
+          this.wallet.set({ state: 'error', data: null, error: describeFinanceError(err, 'el saldo de tu monedero') }),
+      });
   }
 
   protected loadCatalog(): void {
@@ -138,6 +165,36 @@ export class Membership {
     return this.processingPlan() === plan.id;
   }
 
+  protected isWalletProcessing(plan: MembershipPlan): boolean {
+    return this.walletProcessingPlan() === plan.id;
+  }
+
+  /** El saldo conocido del monedero no alcanza para el plan. */
+  protected hasInsufficientBalance(plan: MembershipPlan): boolean {
+    const balance = this.walletBalance();
+    return balance !== null && balance < plan.price;
+  }
+
+  protected canPayWithWallet(plan: MembershipPlan): boolean {
+    return !this.busy() && this.walletBalance() !== null && !this.hasInsufficientBalance(plan) && !this.isCurrentPlan(plan);
+  }
+
+  protected getWalletButtonLabel(plan: MembershipPlan): string {
+    return this.isWalletProcessing(plan) ? 'Procesando pago…' : 'Pagar con monedero';
+  }
+
+  /** Texto breve bajo el botón de monedero cuando no puede usarse. */
+  protected walletHint(plan: MembershipPlan): string {
+    if (this.isWalletProcessing(plan)) return '';
+    switch (this.wallet().state) {
+      case 'loading':
+        return 'Consultando saldo…';
+      case 'error':
+        return 'Saldo no disponible';
+    }
+    return this.hasInsufficientBalance(plan) ? 'Saldo insuficiente' : '';
+  }
+
   /** Concepto legible de un pago: nombre de la membresía del catálogo o recarga de monedero. */
   protected paymentConcept(payment: MyPayment): string {
     if (payment.membershipId === null) return 'Recarga de monedero';
@@ -147,7 +204,7 @@ export class Membership {
 
   /** Crea la sesión de Stripe Checkout para la membresía y redirige a Stripe. */
   protected purchase(plan: MembershipPlan): void {
-    if (this.processingPlan() !== null) return;
+    if (this.busy()) return;
     this.clearNotice();
 
     if (this.isCurrentPlan(plan)) {
@@ -177,6 +234,46 @@ export class Membership {
       });
   }
 
+  /** Compra el plan descontando su precio del saldo del monedero, tras confirmación explícita. */
+  protected purchaseWithWallet(plan: MembershipPlan): void {
+    if (!this.canPayWithWallet(plan)) return;
+    this.clearNotice();
+
+    const balance = this.walletBalance() ?? 0;
+    const currency = this.wallet().data?.currency;
+    const replaces = this.activeMembershipId() !== null
+      ? '\n\nTu membresía actual será reemplazada desde hoy, sin prorrateo ni reembolso.'
+      : '';
+    const confirmed = window.confirm(
+      `¿Confirmas la compra de la membresía ${plan.name} por ${formatMoney(plan.price, currency)}?\n\n` +
+        `Se descontará de tu monedero (saldo actual: ${formatMoney(balance, currency)}; ` +
+        `saldo restante: ${formatMoney(balance - plan.price, currency)}).${replaces}`,
+    );
+    if (!confirmed) return;
+
+    this.walletProcessingPlan.set(plan.id);
+    this.finance
+      .purchaseMembershipWithWallet(plan.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.walletProcessingPlan.set(null);
+          const name = res?.membership?.name || plan.name;
+          const until = res?.expiresAt ? ` Vigente hasta el ${formatDate(res.expiresAt)}.` : '';
+          this.success.set(`¡Listo! Activaste la membresía ${name} pagando con tu monedero.${until}`);
+          this.loadSubscription();
+          this.loadHistory();
+          this.loadWallet();
+        },
+        error: (err: unknown) => {
+          this.walletProcessingPlan.set(null);
+          this.error.set(describeWalletPurchaseError(err));
+          // El saldo pudo cambiar (p. ej. 409 por saldo insuficiente): se vuelve a consultar.
+          this.loadWallet();
+        },
+      });
+  }
+
   protected getPlanButtonLabel(plan: MembershipPlan): string {
     if (this.isCurrentPlan(plan)) {
       return 'Plan actual';
@@ -191,6 +288,7 @@ export class Membership {
 
   protected clearNotice(): void {
     this.notice.set('');
+    this.success.set('');
     this.error.set('');
   }
 }

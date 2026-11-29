@@ -409,3 +409,67 @@
 .view-link { font-size: 11px; text-decoration: none; }
 .view-link:hover { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .quick-card { transition: none; } .quick-card:hover { transform: none; } }
+
+.academic-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.error-banner {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.retry-inline-btn {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--primary);
+  border-radius: 7px;
+  background: var(--primary-button);
+  color: var(--on-accent);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dashboard-subjects-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.dashboard-subject-item {
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.dashboard-subject-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dashboard-subject-row strong {
+  color: var(--text-primary);
+  font-size: 11px;
+}
+
+.dashboard-subject-meta {
+  color: var(--blue);
+  font-size: 10px;
+  font-weight: 700;
+}
+
