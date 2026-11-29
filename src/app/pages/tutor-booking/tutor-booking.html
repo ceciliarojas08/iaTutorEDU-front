@@ -18,7 +18,7 @@
 
     <div class="booking-status">
       <span class="status-dot"></span>
-      Servicio de demostración
+      Agenda en línea
     </div>
 
   </section>
@@ -34,9 +34,9 @@
 
       <span>TUTORES DISPONIBLES</span>
 
-      <strong>{{ tutors.length }}</strong>
+      <strong>{{ tutors().state === 'ready' ? (tutors().data?.length ?? 0) : '—' }}</strong>
 
-      <small>Perfiles de demostración</small>
+      <small>Tutores registrados en la plataforma</small>
 
     </article>
 
@@ -45,11 +45,11 @@
 
       <div class="stat-icon blue">◷</div>
 
-      <span>HORARIOS DISPONIBLES</span>
+      <span>HORARIOS OCUPADOS</span>
 
       <strong>
-        @if (selectedTutor()) {
-          {{ availableTimes().length }}
+        @if (agenda().state === 'ready') {
+          {{ agenda().data?.length ?? 0 }}
         } @else {
           —
         }
@@ -57,7 +57,7 @@
 
       <small>
         @if (selectedTutor()) {
-          Opciones del tutor seleccionado
+          Del tutor en la fecha elegida
         } @else {
           Selecciona un tutor para consultar
         }
@@ -70,11 +70,11 @@
 
       <div class="stat-icon green">▤</div>
 
-      <span>MIS RESERVAS</span>
+      <span>MIS PRÓXIMAS TUTORÍAS</span>
 
-      <strong>{{ bookingCount() }}</strong>
+      <strong>{{ sessions().state === 'ready' ? upcomingCount() : '—' }}</strong>
 
-      <small>Reservas de esta sesión de prueba</small>
+      <small>Reservas programadas</small>
 
     </article>
 
@@ -85,16 +85,24 @@
 
   @if (bookingSuccess()) {
 
-    <div class="success-message">
+    <div class="success-message" role="status">
       <span>✓</span>
 
-      {{ feedback() }}
+      <div class="message-body">
+        {{ feedback() }}
+
+        @if (lastBooking(); as booking) {
+          @if (safeLink(booking.link); as link) {
+            <a class="session-link" [href]="link" target="_blank" rel="noopener noreferrer">Abrir enlace de la sesión ↗</a>
+          }
+        }
+      </div>
 
     </div>
 
   } @else if (feedback()) {
 
-    <div class="error-message">
+    <div class="error-message" role="alert">
       <span>ⓘ</span>
 
       {{ feedback() }}
@@ -129,127 +137,123 @@
       </div>
 
 
-      <!-- FILTROS -->
+      @switch (tutors().state) {
 
-      <div class="category-filters">
-
-        @for (category of categories; track category) {
-
-          <button
-            type="button"
-            [class.active]="selectedCategory() === category"
-            (click)="setCategory(category)">
-
-            {{ category }}
-
-          </button>
-
+        @case ('loading') {
+          <div class="empty-tutors" aria-busy="true">
+            <span>♙</span>
+            <strong>Cargando tutores…</strong>
+          </div>
         }
 
-      </div>
+        @case ('error') {
+          <div class="empty-tutors" role="alert">
+            <span>!</span>
+            <strong>No se pudieron cargar los tutores</strong>
+            <p>{{ tutors().error }}</p>
+            <button type="button" class="retry-button" (click)="loadTutors()">Reintentar</button>
+          </div>
+        }
+
+        @default {
+
+          <!-- FILTROS -->
+
+          @if (categories().length > 2) {
+            <div class="category-filters">
+
+              @for (category of categories(); track category) {
+
+                <button
+                  type="button"
+                  [class.active]="selectedSpecialty() === category"
+                  (click)="setCategory(category)">
+
+                  {{ category }}
+
+                </button>
+
+              }
+
+            </div>
+          }
 
 
-      <!-- TARJETAS DE TUTORES -->
+          <!-- TARJETAS DE TUTORES -->
 
-      <div class="tutors-list">
+          <div class="tutors-list">
 
-        @for (tutor of filteredTutors(); track tutor.id) {
+            @for (tutor of filteredTutors(); track tutor.tutorId) {
 
-          <article
-            class="tutor-card"
-            [class.selected]="selectedTutorId() === tutor.id">
+              <article
+                class="tutor-card"
+                [class.selected]="selectedTutorId() === tutor.tutorId">
 
-            <div class="tutor-card-main">
+                <div class="tutor-card-main">
 
-              <div
-                class="tutor-avatar"
-                [class.math-avatar]="tutor.category === 'Matemáticas'"
-                [class.code-avatar]="tutor.category === 'Programación'"
-                [class.physics-avatar]="tutor.category === 'Física'">
-
-                {{ tutor.initials }}
-
-              </div>
+                  <div class="tutor-avatar">
+                    {{ initials(tutor.name) }}
+                  </div>
 
 
-              <div class="tutor-information">
+                  <div class="tutor-information">
 
-                <div class="tutor-name-row">
+                    <div class="tutor-name-row">
 
-                  <h3>{{ tutor.name }}</h3>
+                      <h3>{{ tutor.name }}</h3>
 
-                  @if (selectedTutorId() === tutor.id) {
+                      @if (selectedTutorId() === tutor.tutorId) {
 
-                    <span class="selected-label">
-                      Seleccionado
+                        <span class="selected-label">
+                          Seleccionado
+                        </span>
+
+                      }
+
+                    </div>
+
+                    <span class="tutor-specialty">
+                      {{ tutor.specialty || 'Tutoría general' }}
                     </span>
 
-                  }
+                  </div>
 
                 </div>
 
-                <span class="tutor-specialty">
-                  {{ tutor.specialty }}
-                </span>
 
-                <span class="tutor-category">
-                  {{ tutor.category }}
-                </span>
+                <button
+                  type="button"
+                  class="select-tutor-button"
+                  [class.selected-button]="selectedTutorId() === tutor.tutorId"
+                  (click)="selectTutor(tutor.tutorId)">
+
+                  @if (selectedTutorId() === tutor.tutorId) {
+                    Tutor seleccionado ✓
+                  } @else {
+                    Seleccionar tutor →
+                  }
+
+                </button>
+
+              </article>
+
+            } @empty {
+
+              <div class="empty-tutors">
+
+                <span>♙</span>
+
+                <strong>No hay tutores disponibles</strong>
+
+                <p>Por ahora no hay tutores registrados en esta especialidad.</p>
 
               </div>
 
-            </div>
-
-
-            <p class="tutor-description">
-              {{ tutor.description }}
-            </p>
-
-
-            <div class="tutor-metadata">
-
-              <span>
-                ♙ {{ tutor.experience }} años de experiencia
-              </span>
-
-              <span class="tutor-rating">
-                ★ {{ tutor.rating.toFixed(1) }}
-              </span>
-
-            </div>
-
-
-            <button
-              type="button"
-              class="select-tutor-button"
-              [class.selected-button]="selectedTutorId() === tutor.id"
-              (click)="selectTutor(tutor.id)">
-
-              @if (selectedTutorId() === tutor.id) {
-                Tutor seleccionado ✓
-              } @else {
-                Seleccionar tutor →
-              }
-
-            </button>
-
-          </article>
-
-        } @empty {
-
-          <div class="empty-tutors">
-
-            <span>♙</span>
-
-            <strong>No hay tutores en esta categoría</strong>
-
-            <p>Selecciona otra especialidad.</p>
+            }
 
           </div>
-
         }
-
-      </div>
+      }
 
     </div>
 
@@ -281,12 +285,12 @@
           <div class="selected-tutor-info">
 
             <div class="selected-tutor-avatar">
-              {{ tutor.initials }}
+              {{ initials(tutor.name) }}
             </div>
 
             <div>
               <strong>{{ tutor.name }}</strong>
-              <span>{{ tutor.specialty }}</span>
+              <span>{{ tutor.specialty || 'Tutoría general' }}</span>
             </div>
 
           </div>
@@ -302,6 +306,38 @@
         </div>
 
       }
+
+
+      <!-- MATERIA -->
+
+      <div class="booking-field">
+
+        <label for="booking-subject">Materia</label>
+
+        @switch (subjects().state) {
+          @case ('loading') {
+            <div class="time-placeholder">Cargando materias…</div>
+          }
+          @case ('error') {
+            <div class="time-placeholder" role="alert">
+              {{ subjects().error }}
+              <button type="button" class="link-button" (click)="loadSubjects()">Reintentar</button>
+            </div>
+          }
+          @default {
+            <select
+              id="booking-subject"
+              [attr.aria-invalid]="attempted() && !selectedSubjectId()"
+              (change)="updateSubject($event)">
+              <option value="" disabled [selected]="!selectedSubjectId()">Selecciona una materia</option>
+              @for (subject of subjects().data ?? []; track subject.id) {
+                <option [value]="subject.id" [selected]="subject.id === selectedSubjectId()">{{ subject.name }}</option>
+              }
+            </select>
+          }
+        }
+
+      </div>
 
 
       <!-- FECHA -->
@@ -322,36 +358,62 @@
       </div>
 
 
-      <!-- HORARIOS -->
+      <!-- HORA Y DURACIÓN -->
 
       <div class="booking-field">
 
-        <label>Horario disponible</label>
-
-        @if (selectedTutor()) {
-
-          <div class="time-grid">
-
-            @for (time of availableTimes(); track time) {
-
-              <button
-                type="button"
-                class="time-option"
-                [class.selected]="selectedTime() === time"
-                (click)="selectTime(time)">
-
-                {{ time }}
-
-              </button>
-
-            }
-
+        <div class="field-pair">
+          <div>
+            <label for="booking-time">Hora de inicio</label>
+            <input
+              id="booking-time"
+              type="time"
+              step="60"
+              [value]="selectedTime()"
+              (change)="updateTime($event)">
           </div>
 
+          <div>
+            <label for="booking-duration">Duración</label>
+            <select id="booking-duration" (change)="updateDuration($event)">
+              @for (minutes of durations; track minutes) {
+                <option [value]="minutes" [selected]="minutes === duration()">{{ minutes }} minutos</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <small class="field-hint">Mínimo {{ minMinutes }} minutos. La hora debe ser futura.</small>
+
+        @if (selectedTutor()) {
+          <span class="field-label">HORARIOS OCUPADOS DEL TUTOR ESE DÍA</span>
+
+          @switch (agenda().state) {
+            @case ('loading') {
+              <div class="time-placeholder">Consultando agenda…</div>
+            }
+            @case ('error') {
+              <div class="time-placeholder" role="alert">
+                {{ agenda().error }}
+                <button type="button" class="link-button" (click)="loadAgenda()">Reintentar</button>
+              </div>
+            }
+            @case ('ready') {
+              @if (agenda().data?.length) {
+                <div class="time-grid">
+                  @for (slot of agenda().data ?? []; track slot.startAt) {
+                    <span class="time-option busy">{{ formatTime(slot.startAt) }} – {{ formatTime(slot.endAt) }}</span>
+                  }
+                </div>
+              } @else {
+                <div class="time-placeholder">El tutor no tiene sesiones ese día; cualquier hora futura está libre.</div>
+              }
+            }
+          }
         } @else {
 
           <div class="time-placeholder">
-            Selecciona un tutor para consultar sus horarios.
+            Selecciona un tutor para consultar sus horarios ocupados.
           </div>
 
         }
@@ -367,34 +429,34 @@
 
         <div class="summary-row">
           <span>Tutor</span>
+          <strong>{{ selectedTutor()?.name ?? 'Sin seleccionar' }}</strong>
+        </div>
 
-          <strong>
-            {{ selectedTutor()?.name ?? 'Sin seleccionar' }}
-          </strong>
+        <div class="summary-row">
+          <span>Materia</span>
+          <strong>{{ selectedSubject()?.name ?? 'Sin seleccionar' }}</strong>
         </div>
 
         <div class="summary-row">
           <span>Fecha</span>
-
-          <strong>
-            {{ formatDate(selectedDate()) }}
-          </strong>
+          <strong>{{ formatDate(selectedDate()) }}</strong>
         </div>
 
         <div class="summary-row">
           <span>Horario</span>
-
-          <strong>
-            {{ selectedTime() || 'Sin seleccionar' }}
-          </strong>
+          <strong>{{ selectedTime() || 'Sin seleccionar' }}</strong>
         </div>
 
         <div class="summary-row">
-          <span>Duración estimada</span>
-          <strong>60 minutos</strong>
+          <span>Duración</span>
+          <strong>{{ duration() }} minutos</strong>
         </div>
 
       </div>
+
+      @if (attempted() && validationError(); as error) {
+        <p class="form-error" role="alert">{{ error }}</p>
+      }
 
 
       <!-- CONFIRMAR -->
@@ -402,18 +464,20 @@
       <button
         type="button"
         class="confirm-button"
-        [disabled]="!selectedTutorId() || !selectedTime()"
+        [disabled]="submitting() || !selectedTutorId()"
+        [attr.aria-busy]="submitting()"
         (click)="confirmBooking()">
 
         <span>✓</span>
-        Confirmar reserva
+        {{ submitting() ? 'Reservando…' : 'Confirmar reserva' }}
 
       </button>
 
 
       <p class="booking-disclaimer">
-        Las reservas de esta pantalla son demostrativas.
-        No se envía una solicitud real al tutor.
+        Si tienes una membresía vigente, la sesión queda cubierta por ella.
+        Si no, el costo se descuenta de tu <a routerLink="/monedero">monedero</a>
+        al confirmar.
       </p>
 
     </aside>
@@ -421,83 +485,103 @@
   </section>
 
 
-  <!-- PRÓXIMAS TUTORÍAS -->
+  <!-- MIS TUTORÍAS -->
 
   <section class="upcoming-panel">
 
     <div class="section-heading">
 
       <div>
-        <h2>Mis tutorías programadas</h2>
+        <h2>Mis tutorías</h2>
 
         <p>
-          Consulta las sesiones que has reservado en esta demostración.
+          Consulta tus sesiones reservadas y el enlace para unirte.
         </p>
       </div>
 
       <span class="count-label">
-        {{ bookingCount() }} reservas
+        {{ sessions().data?.length ?? 0 }} reservas
       </span>
 
     </div>
 
 
-    <div class="upcoming-list">
+    <div class="upcoming-list" [attr.aria-busy]="sessions().state === 'loading'">
 
-      @for (booking of bookings(); track booking.id) {
+      @switch (sessions().state) {
 
-        <article class="upcoming-card">
-
-          <div class="upcoming-icon">◷</div>
-
-
-          <div class="upcoming-information">
-
-            <strong>{{ booking.tutorName }}</strong>
-
-            <span>{{ booking.subject }}</span>
-
-            <small>
-              {{ formatDate(booking.date) }} · {{ booking.time }}
-            </small>
-
+        @case ('loading') {
+          <div class="empty-bookings">
+            <div class="empty-bookings-icon">◷</div>
+            <strong>Cargando tus tutorías…</strong>
           </div>
+        }
+
+        @case ('error') {
+          <div class="empty-bookings" role="alert">
+            <div class="empty-bookings-icon">!</div>
+            <strong>No se pudieron cargar tus tutorías</strong>
+            <p>{{ sessions().error }}</p>
+            <button type="button" class="retry-button" (click)="loadSessions()">Reintentar</button>
+          </div>
+        }
+
+        @default {
+
+          @for (session of sortedSessions(); track session.sessionId) {
+
+            <article class="upcoming-card">
+
+              <div class="upcoming-icon">◷</div>
 
 
-          <span class="confirmed-status">
-            ✓ {{ booking.status }}
-          </span>
+              <div class="upcoming-information">
 
-          <button type="button" class="join-call-button" (click)="callBooking.set(booking)">Abrir sala de prueba</button>
+                <strong>{{ tutorName(session.tutorId) }}</strong>
+
+                <span>{{ subjectName(session.subjectId) }}</span>
+
+                <small>
+                  {{ formatDateTime(session.startAt) }} · {{ session.durationMinutes }} min ·
+                  {{ billingLabel(session.billingMode) }}
+                  @if (session.billingMode === 'MONEDERO') {
+                    ({{ formatMoney(session.amount) }})
+                  }
+                </small>
+
+              </div>
 
 
-          <button
-            type="button"
-            class="cancel-booking-button"
-            (click)="cancelBooking(booking.id)"
-            aria-label="Cancelar reserva"
-            title="Cancelar reserva">
+              <span class="confirmed-status" [attr.data-status]="session.status">
+                {{ statusLabel(session.status) }}
+              </span>
 
-            ×
+              @if (session.status !== 'FINALIZADA') {
+                @if (safeLink(session.link); as link) {
+                  <a class="join-call-button" [href]="link" target="_blank" rel="noopener noreferrer">Enlace de la sesión ↗</a>
+                }
 
-          </button>
+                <button type="button" class="join-call-button" (click)="callBooking.set(session)">Abrir sala de prueba</button>
+              }
 
-        </article>
+            </article>
 
-      } @empty {
+          } @empty {
 
-        <div class="empty-bookings">
+            <div class="empty-bookings">
 
-          <div class="empty-bookings-icon">◷</div>
+              <div class="empty-bookings-icon">◷</div>
 
-          <strong>Aún no tienes tutorías programadas</strong>
+              <strong>Aún no tienes tutorías programadas</strong>
 
-          <p>
-            Cuando confirmes una reserva, aparecerá en esta sección.
-          </p>
+              <p>
+                Cuando confirmes una reserva, aparecerá en esta sección.
+              </p>
 
-        </div>
+            </div>
 
+          }
+        }
       }
 
     </div>
@@ -510,9 +594,9 @@
   <div class="demo-notice">
     <span>ⓘ</span>
 
-    Los tutores, perfiles y horarios son información de demostración.
-    La disponibilidad real y la confirmación de las sesiones dependerán
-    del microservicio administrativo.
+    Las reservas no pueden cancelarse desde la plataforma por ahora.
+    La "sala de prueba" es una videollamada local de demostración; para la
+    sesión real usa el enlace que te asigna el sistema.
 
   </div>
 
@@ -530,5 +614,5 @@
 </div>
 
 @if (callBooking(); as booking) {
-  <app-video-call kind="human" [participant]="booking.tutorName" [topic]="booking.subject" (ended)="callBooking.set(null)" />
+  <app-video-call kind="human" [participant]="tutorName(booking.tutorId)" [topic]="subjectName(booking.subjectId)" (ended)="callBooking.set(null)" />
 }

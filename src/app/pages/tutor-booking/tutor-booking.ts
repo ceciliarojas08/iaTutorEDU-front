@@ -1,436 +1,355 @@
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
+
 import { VideoCall } from '../../shared/components/video-call/video-call';
-import { AuthService } from '../../core/services/auth.service';
+import { AcademicService, SubjectResponse, describeAcademicError } from '../../core/services/academic.service';
+import {
+  BusySlot,
+  MAX_TUTORING_MINUTES,
+  MIN_TUTORING_MINUTES,
+  TutorItem,
+  TutoringService,
+  TutoringSession,
+  billingModeLabel,
+  describeBookingError,
+  describeTutoringLoadError,
+  formatSessionDateTime,
+  formatTime,
+  safeSessionLink,
+  sessionStatusLabel,
+  toLocalDateTime,
+} from '../../core/services/tutoring.service';
+import { formatMoney } from '../../core/services/student-finance.service';
 
-import { Component, computed, signal, inject, effect } from '@angular/core';
+type LoadState = 'idle' | 'loading' | 'ready' | 'error';
 
-type TutorCategory =
-  | 'Matemáticas'
-  | 'Programación'
-  | 'Física';
-
-interface Tutor {
-  id: string;
-  name: string;
-  initials: string;
-  specialty: string;
-  category: TutorCategory;
-  experience: number;
-  rating: number;
-  description: string;
-  availableTimes: string[];
+/** Estado de una consulta independiente: si una falla, las demás secciones siguen funcionando. */
+interface Resource<T> {
+  state: LoadState;
+  data: T | null;
+  error: string;
 }
 
-interface Booking {
-  id: number;
-  tutorId: string;
-  tutorName: string;
-  subject: string;
-  date: string;
-  time: string;
-  status: 'Confirmada';
+const loading = <T>(): Resource<T> => ({ state: 'loading', data: null, error: '' });
+const idle = <T>(): Resource<T> => ({ state: 'idle', data: null, error: '' });
+
+const ALL = 'Todas';
+
+function localDate(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function nextDay(date: string): string {
+  const d = new Date(`${date}T12:00:00`);
+  d.setDate(d.getDate() + 1);
+  return localDate(d);
 }
 
 @Component({
   selector: 'app-tutor-booking',
-  imports: [VideoCall],
+  imports: [VideoCall, RouterLink],
   templateUrl: './tutor-booking.html',
   styleUrl: './tutor-booking.scss'
 })
 export class TutorBooking {
-  protected callBooking = signal<Booking | null>(null);
+  private readonly tutoring = inject(TutoringService);
+  private readonly academic = inject(AcademicService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  // TUTORES DE DEMOSTRACIÓN
+  protected readonly minMinutes = MIN_TUTORING_MINUTES;
+  protected readonly durations = [15, 30, 45, 60, 90, 120, 180, 240].filter((m) => m <= MAX_TUTORING_MINUTES);
+  protected readonly today = localDate();
 
-  protected readonly tutors: Tutor[] = [
+  // --- Datos reales del backend ---
+  protected readonly tutors = signal<Resource<TutorItem[]>>(loading());
+  protected readonly subjects = signal<Resource<SubjectResponse[]>>(loading());
+  protected readonly sessions = signal<Resource<TutoringSession[]>>(loading());
+  /** Horarios ocupados del tutor seleccionado en la fecha elegida. */
+  protected readonly agenda = signal<Resource<BusySlot[]>>(idle());
+  private agendaSub: Subscription | null = null;
 
-    {
-      id: 'tutor-math-01',
-      name: 'Ana López',
-      initials: 'AL',
-      specialty: 'Cálculo y matemáticas',
-      category: 'Matemáticas',
-      experience: 5,
-      rating: 4.9,
-      description: 'Asesoría en cálculo diferencial, integral y álgebra lineal.',
-      availableTimes: [
-        '09:00',
-        '10:00',
-        '11:00',
-        '12:00',
-        '16:00',
-        '17:00'
-      ]
-    },
+  // --- Formulario ---
+  protected readonly selectedSpecialty = signal(ALL);
+  protected readonly selectedTutorId = signal<number | null>(null);
+  protected readonly selectedSubjectId = signal<number | null>(null);
+  protected readonly selectedDate = signal(this.today);
+  protected readonly selectedTime = signal('');
+  protected readonly duration = signal(60);
+  protected readonly submitting = signal(false);
+  /** Se muestran los errores de validación solo tras intentar enviar. */
+  protected readonly attempted = signal(false);
 
-    {
-      id: 'tutor-math-02',
-      name: 'Carlos Méndez',
-      initials: 'CM',
-      specialty: 'Álgebra y cálculo',
-      category: 'Matemáticas',
-      experience: 4,
-      rating: 4.8,
-      description: 'Apoyo en resolución de problemas y fundamentos matemáticos.',
-      availableTimes: [
-        '10:00',
-        '11:00',
-        '13:00',
-        '15:00',
-        '17:00',
-        '18:00'
-      ]
-    },
+  protected readonly feedback = signal('');
+  protected readonly bookingSuccess = signal(false);
+  protected readonly lastBooking = signal<TutoringSession | null>(null);
 
-    {
-      id: 'tutor-code-01',
-      name: 'Mariana Torres',
-      initials: 'MT',
-      specialty: 'Desarrollo de software',
-      category: 'Programación',
-      experience: 6,
-      rating: 4.9,
-      description: 'Asesoría en programación, algoritmos y estructuras de datos.',
-      availableTimes: [
-        '09:00',
-        '11:00',
-        '12:00',
-        '14:00',
-        '16:00',
-        '18:00'
-      ]
-    },
+  protected readonly callBooking = signal<TutoringSession | null>(null);
 
-    {
-      id: 'tutor-physics-01',
-      name: 'David Ramírez',
-      initials: 'DR',
-      specialty: 'Física general',
-      category: 'Física',
-      experience: 5,
-      rating: 4.7,
-      description: 'Apoyo en mecánica, movimiento y resolución de ejercicios.',
-      availableTimes: [
-        '08:00',
-        '10:00',
-        '12:00',
-        '15:00',
-        '16:00',
-        '19:00'
-      ]
-    }
+  // --- Helpers de presentación ---
+  protected readonly formatDateTime = formatSessionDateTime;
+  protected readonly formatTime = formatTime;
+  protected readonly statusLabel = sessionStatusLabel;
+  protected readonly billingLabel = billingModeLabel;
+  protected readonly formatMoney = formatMoney;
+  protected readonly safeLink = safeSessionLink;
 
-  ];
-
-
-  // CATEGORÍAS DEL FILTRO
-
-  protected readonly categories = [
-    'Todas',
-    'Matemáticas',
-    'Programación',
-    'Física'
-  ];
-
-
-  // OBTENER FECHA LOCAL SIN PROBLEMAS DE ZONA HORARIA
-
-  private getLocalDate(): string {
-
-    const now = new Date();
-
-    const year = now.getFullYear();
-
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-
-    const day = String(now.getDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
-
-  }
-
-
-  protected readonly today = this.getLocalDate();
-
-
-  // ESTADO DEL FORMULARIO
-
-  protected selectedCategory = signal('Todas');
-
-  protected selectedTutorId = signal<string | null>(null);
-
-  protected selectedDate = signal(this.today);
-
-  protected selectedTime = signal('');
-
-  protected feedback = signal('');
-
-  protected bookingSuccess = signal(false);
-
-
-  // RESERVAS TEMPORALES
-
-  private readonly bookingKey=inject(AuthService).scoped('bookings-demo');
-  private readBookings():Booking[]{try{return JSON.parse(localStorage.getItem(this.bookingKey)||'[]') as Booking[];}catch{return [];}}
-  protected bookings = signal<Booking[]>(this.readBookings());
-  constructor(){effect(()=>{try{localStorage.setItem(this.bookingKey,JSON.stringify(this.bookings()));}catch{}});}
-
-
-  // TUTORES FILTRADOS
-
-  protected filteredTutors = computed(() => {
-
-    const category = this.selectedCategory();
-
-    if (category === 'Todas') {
-      return this.tutors;
-    }
-
-    return this.tutors.filter(
-      tutor => tutor.category === category
+  protected readonly categories = computed(() => {
+    const specialties = new Set(
+      (this.tutors().data ?? []).map((t) => t.specialty?.trim()).filter((s): s is string => !!s),
     );
-
+    return [ALL, ...[...specialties].sort((a, b) => a.localeCompare(b, 'es'))];
   });
 
+  protected readonly filteredTutors = computed(() => {
+    const list = this.tutors().data ?? [];
+    const category = this.selectedSpecialty();
+    return category === ALL ? list : list.filter((t) => t.specialty?.trim() === category);
+  });
 
-  // TUTOR SELECCIONADO
-
-  protected selectedTutor = computed(() =>
-    this.tutors.find(
-      tutor => tutor.id === this.selectedTutorId()
-    ) ?? null
+  protected readonly selectedTutor = computed(
+    () => this.tutors().data?.find((t) => t.tutorId === this.selectedTutorId()) ?? null,
   );
 
+  protected readonly selectedSubject = computed(
+    () => this.subjects().data?.find((s) => s.id === this.selectedSubjectId()) ?? null,
+  );
 
-  // HORARIOS DISPONIBLES PARA EL TUTOR SELECCIONADO
+  /** Reservas ordenadas: próximas primero (ascendente), luego las pasadas (más reciente primero). */
+  protected readonly sortedSessions = computed(() => {
+    const now = Date.now();
+    const list = [...(this.sessions().data ?? [])];
+    const time = (s: TutoringSession) => new Date(s.startAt).getTime();
+    const upcoming = list.filter((s) => s.status !== 'FINALIZADA' && time(s) >= now).sort((a, b) => time(a) - time(b));
+    const rest = list.filter((s) => !upcoming.includes(s)).sort((a, b) => time(b) - time(a));
+    return [...upcoming, ...rest];
+  });
 
-  protected availableTimes = computed(() => {
+  protected readonly upcomingCount = computed(
+    () => (this.sessions().data ?? []).filter((s) => s.status !== 'FINALIZADA' && new Date(s.endAt).getTime() >= Date.now()).length,
+  );
 
-  const tutor = this.selectedTutor();
-  const date = this.selectedDate();
+  /** Choque del horario elegido con la agenda ocupada del tutor (pre-validación; el backend decide). */
+  protected readonly overlapsBusySlot = computed(() => {
+    const time = this.selectedTime();
+    const slots = this.agenda().data;
+    if (!time || !slots?.length) return false;
+    const start = new Date(toLocalDateTime(this.selectedDate(), time)).getTime();
+    const end = start + this.duration() * 60_000;
+    return slots.some((s) => new Date(s.startAt).getTime() < end && new Date(s.endAt).getTime() > start);
+  });
 
-  if (!tutor) {
-    return [];
+  /** Primer error de validación del formulario, o cadena vacía si es válido. Replica las reglas del backend. */
+  protected readonly validationError = computed(() => {
+    if (!this.selectedTutorId()) return 'Selecciona un tutor.';
+    if (!this.selectedSubjectId()) return 'Selecciona la materia de la tutoría.';
+    const date = this.selectedDate();
+    const time = this.selectedTime();
+    if (!date) return 'Selecciona la fecha de la tutoría.';
+    if (!time) return 'Indica la hora de inicio.';
+    const start = new Date(toLocalDateTime(date, time));
+    if (Number.isNaN(start.getTime())) return 'La fecha u hora no son válidas.';
+    if (start.getTime() <= Date.now()) return 'La tutoría debe programarse en una fecha y hora futuras.';
+    const minutes = this.duration();
+    if (!Number.isInteger(minutes) || minutes < MIN_TUTORING_MINUTES) {
+      return `La duración mínima es de ${MIN_TUTORING_MINUTES} minutos.`;
+    }
+    if (minutes > MAX_TUTORING_MINUTES) return `La duración máxima es de ${MAX_TUTORING_MINUTES} minutos.`;
+    if (this.overlapsBusySlot()) return 'El tutor ya tiene una sesión que se cruza con ese horario. Elige otra hora.';
+    return '';
+  });
+
+  constructor() {
+    this.loadTutors();
+    this.loadSubjects();
+    this.loadSessions();
   }
 
-  const bookedTimes = this.bookings()
-    .filter(booking =>
-      booking.tutorId === tutor.id &&
-      booking.date === date
-    )
-    .map(booking => booking.time);
+  // --- Cargas ---
 
-  return tutor.availableTimes.filter(
-    time => !bookedTimes.includes(time)
-  );
+  protected loadTutors(): void {
+    this.tutors.set(loading());
+    this.tutoring
+      .getTutors()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list) =>
+          this.tutors.set({ state: 'ready', data: [...(list ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'es')), error: '' }),
+        error: (err: unknown) =>
+          this.tutors.set({ state: 'error', data: null, error: describeTutoringLoadError(err, 'los tutores') }),
+      });
+  }
 
-});
+  protected loadSubjects(): void {
+    this.subjects.set(loading());
+    this.academic
+      .getSubjects()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list) =>
+          this.subjects.set({ state: 'ready', data: [...(list ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'es')), error: '' }),
+        error: (err: unknown) =>
+          this.subjects.set({ state: 'error', data: null, error: describeAcademicError(err, 'las materias') }),
+      });
+  }
 
+  protected loadSessions(): void {
+    this.sessions.set(loading());
+    this.tutoring
+      .getMyStudentSessions()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list) => this.sessions.set({ state: 'ready', data: list ?? [], error: '' }),
+        error: (err: unknown) =>
+          this.sessions.set({ state: 'error', data: null, error: describeTutoringLoadError(err, 'tus tutorías') }),
+      });
+  }
 
-  // RESUMEN DE RESERVAS
+  /** Consulta los horarios ocupados del tutor para el día elegido. */
+  protected loadAgenda(): void {
+    this.agendaSub?.unsubscribe();
+    const tutorId = this.selectedTutorId();
+    const date = this.selectedDate();
+    if (!tutorId || !date) {
+      this.agenda.set(idle());
+      return;
+    }
+    this.agenda.set(loading());
+    this.agendaSub = this.tutoring
+      .getTutorAgenda(tutorId, `${date}T00:00:00`, `${nextDay(date)}T00:00:00`)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (slots) =>
+          this.agenda.set({
+            state: 'ready',
+            data: [...(slots ?? [])].sort((a, b) => a.startAt.localeCompare(b.startAt)),
+            error: '',
+          }),
+        error: (err: unknown) =>
+          this.agenda.set({ state: 'error', data: null, error: describeTutoringLoadError(err, 'la agenda del tutor') }),
+      });
+  }
 
-  protected bookingCount = computed(() =>
-    this.bookings().length
-  );
+  // --- Interacción ---
 
-
-  // CAMBIAR FILTRO
+  private resetFeedback(): void {
+    this.feedback.set('');
+    this.bookingSuccess.set(false);
+  }
 
   protected setCategory(category: string): void {
-
-    this.selectedCategory.set(category);
-
-    this.feedback.set('');
-
-    this.bookingSuccess.set(false);
-
-    // Quitar la selección si el tutor ya no pertenece al filtro.
-    const currentTutor = this.selectedTutor();
-
-    if (
-      currentTutor &&
-      category !== 'Todas' &&
-      currentTutor.category !== category
-    ) {
+    this.selectedSpecialty.set(category);
+    this.resetFeedback();
+    const tutor = this.selectedTutor();
+    if (tutor && category !== ALL && tutor.specialty?.trim() !== category) {
       this.selectedTutorId.set(null);
-      this.selectedTime.set('');
+      this.loadAgenda();
     }
-
   }
 
-
-  // SELECCIONAR TUTOR
-
-  protected selectTutor(id: string): void {
-
+  protected selectTutor(id: number): void {
     this.selectedTutorId.set(id);
-
-    this.selectedTime.set('');
-
-    this.feedback.set('');
-
-    this.bookingSuccess.set(false);
-
+    this.resetFeedback();
+    this.loadAgenda();
   }
 
-
-  // ACTUALIZAR FECHA
+  protected updateSubject(event: Event): void {
+    const value = Number((event.target as HTMLSelectElement).value);
+    this.selectedSubjectId.set(Number.isInteger(value) && value > 0 ? value : null);
+    this.resetFeedback();
+  }
 
   protected updateDate(event: Event): void {
-
-    const input = event.target as HTMLInputElement;
-
-    this.selectedDate.set(input.value);
-
-    this.selectedTime.set('');
-
-    this.feedback.set('');
-
-    this.bookingSuccess.set(false);
-
+    this.selectedDate.set((event.target as HTMLInputElement).value);
+    this.resetFeedback();
+    this.loadAgenda();
   }
 
-
-  // SELECCIONAR HORARIO
-
-  protected selectTime(time: string): void {
-
-    this.selectedTime.set(time);
-
-    this.feedback.set('');
-
-    this.bookingSuccess.set(false);
-
+  protected updateTime(event: Event): void {
+    this.selectedTime.set((event.target as HTMLInputElement).value);
+    this.resetFeedback();
   }
 
+  protected updateDuration(event: Event): void {
+    this.duration.set(Number((event.target as HTMLSelectElement).value));
+    this.resetFeedback();
+  }
 
-  // FORMATEAR FECHA PARA MOSTRARLA
+  protected initials(name: string | null | undefined): string {
+    const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
+    return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
+  }
+
+  protected tutorName(tutorId: number): string {
+    return this.tutors().data?.find((t) => t.tutorId === tutorId)?.name ?? `Tutor #${tutorId}`;
+  }
+
+  protected subjectName(subjectId: number): string {
+    return this.subjects().data?.find((s) => s.id === subjectId)?.name ?? `Materia #${subjectId}`;
+  }
 
   protected formatDate(date: string): string {
-
-    if (!date) {
-      return '';
-    }
-
-    return new Date(`${date}T12:00:00`).toLocaleDateString(
-      'es-MX',
-      {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      }
-    );
-
+    if (!date) return '';
+    return new Date(`${date}T12:00:00`).toLocaleDateString('es-MX', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
   }
 
-
-  // CONFIRMAR RESERVA DE DEMOSTRACIÓN
-
+  /** Envía la reserva real al backend tras validar las reglas en el cliente. */
   protected confirmBooking(): void {
+    if (this.submitting()) return;
+    this.attempted.set(true);
+    this.resetFeedback();
 
-    const tutor = this.selectedTutor();
-
-    const date = this.selectedDate();
-
-    const time = this.selectedTime();
-
-    if (!tutor) {
-
-      this.feedback.set(
-        'Primero selecciona un tutor.'
-      );
-
+    const error = this.validationError();
+    if (error) {
+      this.feedback.set(error);
       return;
-
     }
 
-    if (!date || date < this.today) {
-
-      this.feedback.set(
-        'Selecciona una fecha válida.'
-      );
-
-      return;
-
-    }
-
-    if (!time) {
-
-      this.feedback.set(
-        'Selecciona un horario disponible.'
-      );
-
-      return;
-
-    }
-
-
-    // Evitar duplicados del mismo tutor en la misma fecha y hora.
-
-    const alreadyBooked = this.bookings().some(booking =>
-      booking.tutorId === tutor.id &&
-      booking.date === date &&
-      booking.time === time
-    );
-
-    if (alreadyBooked) {
-
-      this.feedback.set(
-        'Ya tienes una reserva con ese tutor en ese horario.'
-      );
-
-      return;
-
-    }
-
-
-    const newBooking: Booking = {
-
-      id: Date.now(),
-
-      tutorId: tutor.id,
-
-      tutorName: tutor.name,
-
-      subject: tutor.specialty,
-
-      date,
-
-      time,
-
-      status: 'Confirmada'
-
-    };
-
-
-    this.bookings.update(current => [
-      newBooking,
-      ...current
-    ]);
-
-    this.bookingSuccess.set(true);
-
-    this.feedback.set(
-      'Tu solicitud de reserva se registró en esta versión de demostración.'
-    );
-
-    this.selectedTutorId.set(null);
-
-    this.selectedTime.set('');
-
+    const tutorId = this.selectedTutorId()!;
+    const subjectId = this.selectedSubjectId()!;
+    this.submitting.set(true);
+    this.tutoring
+      .createBooking({
+        tutorId,
+        subjectId,
+        startAt: toLocalDateTime(this.selectedDate(), this.selectedTime()),
+        durationMinutes: this.duration(),
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (session) => {
+          this.submitting.set(false);
+          this.attempted.set(false);
+          this.lastBooking.set(session);
+          this.bookingSuccess.set(true);
+          const billing =
+            session?.billingMode === 'MONEDERO'
+              ? ` Se cobraron ${formatMoney(session.amount)} de tu monedero.`
+              : session?.billingMode === 'MEMBRESIA'
+                ? ' La sesión quedó cubierta por tu membresía.'
+                : '';
+          this.feedback.set(
+            `Tutoría reservada con ${this.tutorName(tutorId)} para el ${formatSessionDateTime(session?.startAt)}.${billing}`,
+          );
+          this.selectedTime.set('');
+          this.loadSessions();
+          this.loadAgenda();
+        },
+        error: (err: unknown) => {
+          this.submitting.set(false);
+          this.feedback.set(describeBookingError(err));
+          // El horario pudo ocuparse mientras tanto.
+          this.loadAgenda();
+        },
+      });
   }
-
-
-  // CANCELAR RESERVA LOCAL
-
-  protected cancelBooking(id: number): void {
-
-    this.bookings.update(current =>
-      current.filter(booking => booking.id !== id)
-    );
-
-    this.feedback.set('');
-
-  }
-
 }

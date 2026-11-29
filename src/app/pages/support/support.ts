@@ -1,5 +1,18 @@
 
-import { Component, computed, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+import {
+  MAX_TICKET_DESCRIPTION,
+  SupportService,
+  SupportTicket,
+  describeSupportError,
+  formatTicketDate,
+  ticketPriorityLabel,
+  ticketStatusLabel,
+} from '../../core/services/support.service';
+
+type LoadState = 'loading' | 'ready' | 'error';
 
 interface FAQ {
   id: string;
@@ -15,11 +28,75 @@ interface FAQ {
   styleUrl: './support.scss'
 })
 export class Support {
+  private readonly support = inject(SupportService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected searchTerm = signal('');
   protected selectedCategory = signal('Todas');
   protected expandedFaqId = signal<string | null>(null);
   protected confirmationMessage = signal('');
+
+  // --- Tickets reales (`/api/v1/support/tickets`) ---
+  protected readonly maxDescription = MAX_TICKET_DESCRIPTION;
+  protected readonly ticketsState = signal<LoadState>('loading');
+  protected readonly tickets = signal<SupportTicket[]>([]);
+  protected readonly ticketsError = signal('');
+  protected readonly submitting = signal(false);
+  protected readonly submitError = signal('');
+  protected readonly ticketCategory = signal('');
+  protected readonly ticketDescription = signal('');
+  protected readonly expandedTicketId = signal<number | null>(null);
+
+  /** Texto final que se envía: la categoría se antepone porque el backend solo recibe `description`. */
+  protected readonly composedDescription = computed(() => {
+    const description = this.ticketDescription().trim();
+    const category = this.ticketCategory();
+    return category && description ? `[${category}] ${description}` : description;
+  });
+  protected readonly remaining = computed(() => this.maxDescription - this.composedDescription().length);
+
+  protected readonly sortedTickets = computed(() =>
+    [...this.tickets()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+  );
+  protected readonly openTicketsCount = computed(() => this.tickets().filter((t) => t.status !== 'CERRADO').length);
+
+  protected readonly statusLabel = ticketStatusLabel;
+  protected readonly priorityLabel = ticketPriorityLabel;
+  protected readonly formatDate = formatTicketDate;
+
+  constructor() {
+    this.loadTickets();
+  }
+
+  protected loadTickets(): void {
+    this.ticketsState.set('loading');
+    this.support
+      .getMyTickets()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (list) => {
+          this.tickets.set(list ?? []);
+          this.ticketsError.set('');
+          this.ticketsState.set('ready');
+        },
+        error: (err: unknown) => {
+          this.ticketsError.set(describeSupportError(err, 'load'));
+          this.ticketsState.set('error');
+        },
+      });
+  }
+
+  protected toggleTicket(id: number): void {
+    this.expandedTicketId.update((current) => (current === id ? null : id));
+  }
+
+  /** Tiempo transcurrido legible a partir de `elapsedMinutes`. */
+  protected elapsedLabel(minutes: number): string {
+    if (!Number.isFinite(minutes) || minutes < 60) return `${Math.max(0, Math.round(minutes || 0))} min`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 48) return `${hours} h`;
+    return `${Math.floor(hours / 24)} días`;
+  }
 
   protected readonly categories = [
     'Todas',
@@ -65,13 +142,13 @@ export class Support {
       id: 'booking',
       category: 'Tutorías',
       question: '¿Cómo puedo reservar una tutoría?',
-      answer: 'Accede a Reservar tutoría, consulta los tutores disponibles, selecciona uno y elige una fecha y horario. En esta versión la reserva es demostrativa y no se envía a un sistema externo.'
+      answer: 'Accede a Reservar tutoría, selecciona un tutor y una materia, y elige fecha, hora de inicio y duración (mínimo 15 minutos). Si tienes una membresía vigente la sesión queda cubierta; si no, el costo se descuenta de tu monedero. Al confirmar recibirás el enlace de la sesión.'
     },
     {
       id: 'cancel',
       category: 'Tutorías',
       question: '¿Puedo cancelar una tutoría?',
-      answer: 'La interfaz del prototipo permite cancelar una reserva desde la sección de tutorías. La gestión definitiva de las reservaciones se realizará cuando se conecte el servicio correspondiente.'
+      answer: 'Por ahora las reservas no pueden cancelarse desde la plataforma. Si necesitas cambiar una tutoría, envía una solicitud a soporte desde esta página indicando la fecha y el tutor.'
     },
     {
       id: 'membership',
@@ -118,21 +195,60 @@ export class Support {
     this.expandedFaqId.update(current => current === id ? null : id);
   }
 
+  protected updateCategory(event: Event): void {
+    this.ticketCategory.set((event.target as HTMLSelectElement).value);
+    this.submitError.set('');
+  }
+
+  protected updateDescription(event: Event): void {
+    this.ticketDescription.set((event.target as HTMLTextAreaElement).value);
+    this.submitError.set('');
+  }
+
+  /** Crea el ticket real en el backend (`POST /support/tickets`). */
   protected sendMessage(event: Event): void {
     event.preventDefault();
+    if (this.submitting()) return;
 
     const form = event.target as HTMLFormElement;
+    this.confirmationMessage.set('');
+    this.submitError.set('');
 
     if (!form.checkValidity()) {
       form.reportValidity();
       return;
     }
 
-    this.confirmationMessage.set(
-      'Tu mensaje se preparó correctamente en esta demostración. El envío al equipo de soporte estará disponible cuando se integre el servicio correspondiente.'
-    );
+    const description = this.composedDescription();
+    if (!this.ticketDescription().trim()) {
+      this.submitError.set('Describe tu duda o problema.');
+      return;
+    }
+    if (description.length > this.maxDescription) {
+      this.submitError.set(`La descripción admite como máximo ${this.maxDescription} caracteres.`);
+      return;
+    }
 
-    form.reset();
+    this.submitting.set(true);
+    this.support
+      .createTicket(description)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (ticket) => {
+          this.submitting.set(false);
+          this.confirmationMessage.set(
+            `Tu solicitud se registró con el folio #${ticket?.id ?? '—'}. Un asesor la atenderá; puedes darle seguimiento en "Mis tickets".`,
+          );
+          this.ticketCategory.set('');
+          this.ticketDescription.set('');
+          form.reset();
+          this.loadTickets();
+        },
+        error: (err: unknown) => {
+          this.submitting.set(false);
+          this.submitError.set(describeSupportError(err, 'create'));
+        },
+      });
   }
 
   protected clearConfirmation(): void {

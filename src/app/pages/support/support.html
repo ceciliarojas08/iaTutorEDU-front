@@ -134,9 +134,8 @@
       <span class="eyebrow">ATENCIÓN AL ESTUDIANTE</span>
       <h2>¿No encontraste lo que buscabas?</h2>
       <p>
-        Describe tu duda o problema en el siguiente formulario.
-        El envío real se habilitará cuando se integre el servicio
-        de soporte.
+        Describe tu duda o problema en el siguiente formulario y
+        un asesor académico dará seguimiento a tu solicitud.
       </p>
 
       <div class="contact-benefit">
@@ -151,7 +150,7 @@
         <span class="benefit-icon">◷</span>
         <div>
           <strong>Seguimiento de solicitudes</strong>
-          <p>La gestión de solicitudes se incorporará posteriormente.</p>
+          <p>Consulta el estado y la respuesta de tus solicitudes en "Mis tickets". El objetivo de atención es de 24 horas.</p>
         </div>
       </div>
     </div>
@@ -164,7 +163,7 @@
       </div>
 
       @if (confirmationMessage()) {
-        <div class="form-confirmation">
+        <div class="form-confirmation" role="status">
           <span class="confirmation-icon">✓</span>
           <p>{{ confirmationMessage() }}</p>
 
@@ -177,27 +176,14 @@
         </div>
       }
 
-      <form (submit)="sendMessage($event)">
-
-        <div class="form-field">
-          <label for="support-name">Nombre</label>
-          <input
-            id="support-name"
-            name="name"
-            type="text"
-            placeholder="Escribe tu nombre"
-            required>
+      @if (submitError()) {
+        <div class="form-error" role="alert">
+          <span class="confirmation-icon">!</span>
+          <p>{{ submitError() }}</p>
         </div>
+      }
 
-        <div class="form-field">
-          <label for="support-email">Correo electrónico</label>
-          <input
-            id="support-email"
-            name="email"
-            type="email"
-            placeholder="ejemplo@correo.com"
-            required>
-        </div>
+      <form (submit)="sendMessage($event)" [attr.aria-busy]="submitting()">
 
         <div class="form-field">
           <label for="support-category">Categoría de consulta</label>
@@ -205,6 +191,7 @@
             id="support-category"
             name="category"
             required
+            (change)="updateCategory($event)"
             >
             <option value="" disabled selected>
               Selecciona una categoría
@@ -225,22 +212,122 @@
             name="message"
             rows="4"
             placeholder="Describe tu duda o problema..."
+            [attr.maxlength]="maxDescription"
+            aria-describedby="support-message-count"
+            (input)="updateDescription($event)"
             required></textarea>
+          <small id="support-message-count" class="char-count" [class.over]="remaining() < 0">
+            {{ remaining() }} caracteres disponibles
+          </small>
         </div>
 
-        <button type="submit" class="submit-button">
-          <span>Enviar consulta</span>
+        <button type="submit" class="submit-button" [disabled]="submitting()">
+          <span>{{ submitting() ? 'Enviando…' : 'Enviar consulta' }}</span>
           <span>→</span>
         </button>
 
         <p class="form-disclaimer">
-          Formulario demostrativo. No se enviarán datos a un servidor.
+          La solicitud se registra con tu cuenta de estudiante.
         </p>
 
       </form>
 
     </div>
 
+  </section>
+
+  <!-- ================= MIS TICKETS ================= -->
+  <section class="tickets-section" [attr.aria-busy]="ticketsState() === 'loading'">
+
+    <div class="section-heading tickets-heading">
+      <div>
+        <span class="eyebrow">SEGUIMIENTO</span>
+        <h2>Mis tickets</h2>
+        <p>
+          @if (ticketsState() === 'ready') {
+            {{ tickets().length }} solicitudes · {{ openTicketsCount() }} abiertas
+          } @else {
+            Consulta el estado de tus solicitudes de soporte.
+          }
+        </p>
+      </div>
+
+      <button type="button" class="reset-button" (click)="loadTickets()" [disabled]="ticketsState() === 'loading'">
+        Actualizar
+      </button>
+    </div>
+
+    @switch (ticketsState()) {
+      @case ('loading') {
+        <div class="empty-results">
+          <div class="empty-icon">◷</div>
+          <h3>Cargando tus tickets…</h3>
+        </div>
+      }
+
+      @case ('error') {
+        <div class="empty-results" role="alert">
+          <div class="empty-icon">!</div>
+          <h3>No se pudieron cargar tus tickets</h3>
+          <p>{{ ticketsError() }}</p>
+          <button type="button" class="reset-button" (click)="loadTickets()">Reintentar</button>
+        </div>
+      }
+
+      @case ('ready') {
+        <div class="faq-list">
+          @for (ticket of sortedTickets(); track ticket.id) {
+            <article class="faq-item ticket-item" [class.expanded]="expandedTicketId() === ticket.id">
+              <button
+                type="button"
+                class="faq-question"
+                [attr.aria-expanded]="expandedTicketId() === ticket.id"
+                (click)="toggleTicket(ticket.id)">
+
+                <div class="question-content">
+                  <span class="ticket-meta">
+                    <span class="ticket-status" [attr.data-status]="ticket.status">{{ statusLabel(ticket.status) }}</span>
+                    <span>Folio #{{ ticket.id }}</span>
+                    <span>{{ formatDate(ticket.createdAt) }}</span>
+                    <span>{{ priorityLabel(ticket.priority) }}</span>
+                  </span>
+
+                  <strong class="ticket-description">{{ ticket.description }}</strong>
+                </div>
+
+                <span class="faq-arrow">
+                  {{ expandedTicketId() === ticket.id ? '−' : '+' }}
+                </span>
+              </button>
+
+              @if (expandedTicketId() === ticket.id) {
+                <div class="faq-answer">
+                  <p class="ticket-full">{{ ticket.description }}</p>
+
+                  @if (ticket.response) {
+                    <p class="ticket-response"><strong>Respuesta del asesor:</strong> {{ ticket.response }}</p>
+                  } @else {
+                    <p class="ticket-pending">Aún no hay respuesta. {{ ticket.advisorId ? 'Un asesor ya fue asignado.' : 'Pendiente de asignar a un asesor.' }}</p>
+                  }
+
+                  <p class="ticket-sla">
+                    {{ ticket.closedAt ? 'Cerrado el ' + formatDate(ticket.closedAt) + ' · ' : '' }}
+                    Tiempo de atención: {{ elapsedLabel(ticket.elapsedMinutes) }}
+                    · {{ ticket.withinSla ? 'Dentro del objetivo de 24 h' : 'Fuera del objetivo de 24 h' }}
+                  </p>
+                </div>
+              }
+            </article>
+          } @empty {
+            <div class="empty-results">
+              <div class="empty-icon">✉</div>
+              <h3>Aún no tienes tickets</h3>
+              <p>Cuando envíes una solicitud a soporte, aparecerá aquí con su estado.</p>
+            </div>
+          }
+        </div>
+      }
+    }
   </section>
 
   <section class="support-footer">

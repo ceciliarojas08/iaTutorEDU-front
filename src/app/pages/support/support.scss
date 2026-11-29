@@ -630,3 +630,111 @@
     padding: 0 15px 15px;
   }
 }
+
+// --- Tickets reales de soporte ---
+
+.form-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 17px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--danger);
+
+  p {
+    flex: 1;
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+
+  .confirmation-icon {
+    background: var(--danger);
+    color: white;
+  }
+}
+
+.char-count {
+  align-self: flex-end;
+  color: var(--text-muted);
+  font-size: 10px;
+
+  &.over {
+    color: var(--danger);
+    font-weight: 700;
+  }
+}
+
+.submit-button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.tickets-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tickets-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.ticket-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.ticket-status {
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: var(--orange-soft);
+  color: var(--orange);
+  font-weight: 750;
+
+  &[data-status='EN_REVISION'] {
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+
+  &[data-status='CERRADO'] {
+    background: var(--green-soft);
+    color: var(--green);
+  }
+}
+
+.ticket-description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  text-align: left;
+}
+
+.ticket-full,
+.ticket-response {
+  white-space: pre-wrap;
+}
+
+.ticket-pending,
+.ticket-sla {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  .tickets-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
