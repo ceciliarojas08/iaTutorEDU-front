@@ -20,6 +20,19 @@ export const ROLE_LABEL: Record<AppRole, string> = {
 
 /** Ruta pública segura: no tiene guard, por lo que nunca provoca bucles de redirección. */
 export const ACCESS_ROUTE = '/login';
+/** Vista pública de registro de estudiantes (destino de retorno tras `signup()`). */
+export const SIGNUP_ROUTE = '/registro';
+
+/**
+ * Acepta solo rutas internas de la app (evita open redirects como `//evil.com` o `https://...`)
+ * y descarta las vistas de acceso para no generar ciclos.
+ */
+export function sanitizeReturnTo(value: string | null | undefined): string | null {
+  if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return null;
+  const path = value.split(/[?#]/)[0];
+  if (path === '/' || path === ACCESS_ROUTE || path === SIGNUP_ROUTE) return null;
+  return value;
+}
 
 /**
  * Ruta de inicio por rol.
@@ -109,16 +122,25 @@ export class AuthService {
   /** Snapshot síncrono para componentes existentes (ya hidratado cuando `roleGuard` deja pasar). */
   readonly user = toSignal(this.user$, { initialValue: null });
 
-  /** Inicia sesión con Auth0 Universal Login (todos los roles). */
+  /**
+   * Inicia sesión con Auth0 Universal Login (todos los roles).
+   * Al volver, el SDK navega a la vista de acceso, que sincroniza con el backend y
+   * redirige a `returnTo` (si es una ruta interna segura) o al HOME del rol.
+   */
   login(returnTo?: string): void {
-    this.auth0.loginWithRedirect({ appState: returnTo ? { target: returnTo } : undefined }).subscribe();
+    const safe = sanitizeReturnTo(returnTo);
+    const target = safe ? `${ACCESS_ROUTE}?returnTo=${encodeURIComponent(safe)}` : ACCESS_ROUTE;
+    this.auth0.loginWithRedirect({ appState: { target } }).subscribe();
   }
 
-  /** Auto-registro público, exclusivo para estudiantes (Auth0 asigna `ESTUDIANTE`). */
+  /**
+   * Auto-registro público, exclusivo para estudiantes (Auth0 asigna `ESTUDIANTE`).
+   * Vuelve a `/registro` para sincronizar y enviar al estudiante nuevo a `/diagnostico`.
+   */
   signup(): void {
     this.auth0
       .loginWithRedirect({
-        appState: { target: HOME.ESTUDIANTE },
+        appState: { target: SIGNUP_ROUTE },
         authorizationParams: { screen_hint: 'signup' },
       })
       .subscribe();

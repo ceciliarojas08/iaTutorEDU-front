@@ -24,7 +24,8 @@ export const routes: Routes = [
   {path:'',pathMatch:'full',component:Access,data:{mode:'landing'},title:'iaTutorEDU | Aprendizaje personalizado'},
   {path:'login',component:Access,data:{mode:'login'},title:'Iniciar sesión | iaTutorEDU'},
   {path:'registro',component:Access,data:{mode:'register'},title:'Crear cuenta | iaTutorEDU'},
-  {path:'recuperar',component:Access,data:{mode:'recover'},title:'Recuperar acceso | iaTutorEDU'},
+  // La recuperación de contraseña la gestiona Auth0 Universal Login; se conserva la URL por compatibilidad.
+  {path:'recuperar',pathMatch:'full',redirectTo:'login'},
   {path:'tutor',pathMatch:'full',redirectTo:'tutor/inicio'},
   {path:'asesor',pathMatch:'full',redirectTo:'asesor/inicio'},
   {path:'tutor/:section',component:Staff,canActivate:[roleGuard('TUTOR')],title:'Tutor humano | iaTutorEDU'},

@@ -57,7 +57,8 @@ export class StudentLayout {
 
   private router = inject(Router);
   private auth = inject(AuthService);
-  protected logout():void { this.auth.logout(); void this.router.navigateByUrl('/login'); }
+  /** Cierra la sesión en Auth0; el SDK redirige a `window.location.origin`. */
+  protected logout():void { this.auth.logout(); }
   protected readonly themeService = inject(ThemeService);
 
   private readonly profileStorageKey =

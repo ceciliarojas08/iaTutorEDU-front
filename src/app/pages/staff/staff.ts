@@ -1,7 +1,7 @@
 import { VideoCall } from '../../shared/components/video-call/video-call';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { ActivatedRoute, RouterLink, RouterLinkActive } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AuthService, ROLE_LABEL } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
@@ -12,7 +12,7 @@ interface Slot {id:number; day:string; start:string; end:string;}
 interface NavItem {id:string;label:string;icon:string;}
 @Component({selector:'app-staff',imports:[FormsModule,RouterLink,RouterLinkActive,VideoCall],templateUrl:'./staff.html',styleUrl:'./staff.scss'})
 export class Staff {
-  protected auth=inject(AuthService);protected theme=inject(ThemeService);private router=inject(Router);private route=inject(ActivatedRoute);
+  protected auth=inject(AuthService);protected theme=inject(ThemeService);private route=inject(ActivatedRoute);
   protected user=this.auth.user()!;protected role=this.user.role;protected label=this.role?ROLE_LABEL[this.role]:'';protected isTutor=this.role==='TUTOR';protected base=this.isTutor?'/tutor':'/asesor';
   protected nav:NavItem[]=this.isTutor?[{id:'inicio',label:'Panel principal',icon:'⌂'},{id:'agenda',label:'Mi agenda',icon:'▦'},{id:'disponibilidad',label:'Disponibilidad',icon:'◷'},{id:'alumnos',label:'Mis alumnos',icon:'◎'},{id:'sesiones',label:'Sesiones e informes',icon:'▤'}]:[{id:'inicio',label:'Panel principal',icon:'⌂'},{id:'expedientes',label:'Expedientes CRM',icon:'▤'},{id:'alertas',label:'Alertas de inactividad',icon:'!'},{id:'planes',label:'Planes académicos',icon:'▧'},{id:'informes',label:'Informes de sesión',icon:'☑'},{id:'soporte',label:'Foro de soporte',icon:'◇'},{id:'indicadores',label:'Indicadores SLA',icon:'◒'}];
   private params=toSignal(this.route.paramMap,{initialValue:this.route.snapshot.paramMap});
@@ -26,7 +26,7 @@ export class Staff {
   protected activeStudents=computed(()=>this.students().filter(s=>s.status==='Activo').length);protected alerts=computed(()=>this.students().filter(s=>s.inactive>=7));protected openTickets=computed(()=>this.tickets().filter(t=>t.status==='Abierto'));protected overdue=computed(()=>this.openTickets().filter(t=>t.hours>=24).length);protected upcoming=computed(()=>this.sessions().filter(s=>s.status==='Programada'||s.status==='Solicitada'));protected closed=computed(()=>this.sessions().filter(s=>s.status==='Finalizada'));protected sla=computed(()=>{const t=this.tickets().filter(t=>t.status==='Resuelto');return t.length?Math.round(t.filter(x=>x.hours<24).length/t.length*100):0;});
   protected search=signal('');protected filtered=computed(()=>this.students().filter(s=>(s.name+' '+s.subject+' '+s.status).toLowerCase().includes(this.search().toLowerCase())));protected notice=signal('');protected day='Lunes';protected start='15:00';protected end='16:00';protected days=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];protected statuses=['Nuevo','En revisión','Aprobado','Activo','Inactivo'];protected selectedStudent=signal<Student|null>(null);protected plan='';protected selectedSession=signal<Session|null>(null);protected reportTopic='';protected difficulties='';protected activities='';protected understanding='En desarrollo';protected followup=false;protected selectedTicket=signal<Ticket|null>(null);protected answer='';
   constructor(){effect(()=>this.persist('staff-sessions',this.sessions()));effect(()=>this.persist('staff-students',this.students()));effect(()=>this.persist('staff-slots',this.slots()));effect(()=>this.persist('staff-tickets',this.tickets()));}
-  protected logout(){this.auth.logout();void this.router.navigateByUrl('/login');}
+  protected logout(){this.auth.logout();}
   protected callSession=signal<Session|null>(null);
   protected startCall(s:Session):void { if(!this.isTutor) return; this.updateSession(s.id,'En curso'); this.callSession.set(s); }
   protected finishCall(duration:number):void { const s=this.callSession(); this.callSession.set(null); if(s){ this.openReport(s); this.notice.set('Duración local: '+Math.floor(duration/60)+' min '+duration%60+' s. Completa el informe de cierre.'); } }
