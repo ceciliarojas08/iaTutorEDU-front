@@ -5,8 +5,8 @@ export const environment = {
   apiBaseUrl: 'http://localhost:8080/api/v1',
   auth0: {
     domain: 'dev-6uiton058obgdwka.us.auth0.com',
-    clientId: '<TU_CLIENT_ID>',
-    audience: '<TU_API_AUDIENCE>',
+    clientId: 'l8dmhnf8pxR6EMA3eJIuXF9KGMV3CRmm',
+    audience: 'https://api.iatutoredu.com',
     rolesClaim: 'https://api.iatutoredu.com/roles',
   },
 };

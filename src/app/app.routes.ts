@@ -18,6 +18,7 @@ import { Access } from './pages/access/access';
 import { Staff } from './pages/staff/staff';
 import { Diagnostic } from './pages/diagnostic/diagnostic';
 import { Wallet } from './pages/wallet/wallet';
+import { Admin } from './pages/admin/admin';
 import { roleGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
@@ -29,9 +30,10 @@ export const routes: Routes = [
   {path:'tutor',pathMatch:'full',redirectTo:'tutor/inicio'},
   {path:'asesor',pathMatch:'full',redirectTo:'asesor/inicio'},
   {path:'tutor/:section',component:Staff,canActivate:[roleGuard('TUTOR')],title:'Tutor humano | iaTutorEDU'},
-  // ADMIN se admite temporalmente aquí porque su HOME es /asesor/inicio hasta que exista /admin/inicio.
-  // TODO(admin): crear rutas /admin/... (alta de tutores y asesores) protegidas con roleGuard('ADMIN') y quitar ADMIN de esta ruta.
-  {path:'asesor/:section',component:Staff,canActivate:[roleGuard('ASESOR_ACADEMICO','ADMIN')],title:'Asesor académico | iaTutorEDU'},
+  {path:'asesor/:section',component:Staff,canActivate:[roleGuard('ASESOR_ACADEMICO')],title:'Asesor académico | iaTutorEDU'},
+  // Administración: alta de tutores y asesores académicos (POST /users/tutors y /users/advisors).
+  {path:'admin',pathMatch:'full',redirectTo:'admin/inicio'},
+  {path:'admin/inicio',component:Admin,canActivate:[roleGuard('ADMIN')],title:'Administración | iaTutorEDU'},
 
   {
     path: '',

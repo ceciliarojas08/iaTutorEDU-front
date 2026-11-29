@@ -34,16 +34,12 @@ export function sanitizeReturnTo(value: string | null | undefined): string | nul
   return value;
 }
 
-/**
- * Ruta de inicio por rol.
- * ADMIN: la vista `/admin/inicio` aún no existe; temporalmente se envía a `/asesor/inicio`
- * (esa ruta acepta ADMIN en `app.routes.ts`). Cambiar a `/admin/inicio` al crear la vista.
- */
+/** Ruta de inicio por rol. Cada HOME acepta su propio rol en `app.routes.ts` (evita bucles). */
 export const HOME: Record<AppRole, string> = {
   ESTUDIANTE: '/dashboard',
   TUTOR: '/tutor/inicio',
   ASESOR_ACADEMICO: '/asesor/inicio',
-  ADMIN: '/asesor/inicio',
+  ADMIN: '/admin/inicio',
 };
 
 /** Prioridad para resolver el rol principal si el usuario tiene varios. */

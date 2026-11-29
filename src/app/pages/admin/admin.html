@@ -1,0 +1,123 @@
+<div class="shell">
+  <aside class="side">
+    <a routerLink="/" class="logo"><b>✦</b><span>iaTutor<em>EDU</em></span></a>
+    <div class="identity">
+      <div class="avatar">{{ initials() }}</div>
+      <div><strong>{{ displayName() }}</strong><small>{{ roleLabel }}</small></div>
+    </div>
+    <span class="section-label">ADMINISTRACIÓN</span>
+    <nav>
+      <a routerLink="/admin/inicio" class="active" aria-current="page" aria-label="Alta de personal" title="Alta de personal">
+        <i>◎</i><span>Alta de personal</span>
+      </a>
+    </nav>
+    <div class="side-bottom">
+      <small>Sesión segura con Auth0</small>
+      <button type="button" (click)="logout()" class="outline"><span>↪</span> Cerrar sesión</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <div><span>Administración / </span><strong>Alta de personal</strong></div>
+      <div class="top-actions">
+        <button
+          type="button"
+          class="icon"
+          (click)="theme.toggle()"
+          [attr.aria-label]="theme.isDark() ? 'Activar tema claro' : 'Activar tema oscuro'"
+        >
+          {{ theme.isDark() ? '☀' : '☾' }}
+        </button>
+        <span class="avatar">{{ initials() }}</span>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="hero">
+        <div>
+          <span class="section-label">PANEL DE ADMINISTRACIÓN</span>
+          <h1>¡Hola, {{ displayName().split(' ')[0] }}! <span>✦</span></h1>
+          <p>
+            Registra a tutores y asesores académicos. Estas cuentas no se crean desde el registro público: una vez
+            dadas de alta, solo deben iniciar sesión.
+          </p>
+        </div>
+      </section>
+
+      <div class="tabs" role="tablist" aria-label="Tipo de personal">
+        @for (t of tabs; track t.role) {
+          <button
+            type="button"
+            role="tab"
+            [id]="'tab-' + t.role"
+            [attr.aria-selected]="activeRole() === t.role"
+            [attr.aria-controls]="'panel-' + t.role"
+            [class.selected]="activeRole() === t.role"
+            [disabled]="busy()"
+            (click)="selectTab(t.role)"
+          >
+            {{ t.title }}
+          </button>
+        }
+      </div>
+
+      <section class="panel" role="tabpanel" [id]="'panel-' + activeRole()" [attr.aria-labelledby]="'tab-' + activeRole()">
+        <h2>{{ activeTab().title }}</h2>
+        <p class="muted">{{ activeTab().description }}</p>
+
+        @if (success()) {
+          <div role="status" class="notice">
+            {{ success() }}
+            <button type="button" (click)="success.set('')" aria-label="Cerrar aviso">×</button>
+          </div>
+        }
+        @if (error()) {
+          <div role="alert" class="notice error">
+            {{ error() }}
+            <button type="button" (click)="error.set('')" aria-label="Cerrar aviso">×</button>
+          </div>
+        }
+
+        <form class="staff-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <label>
+            Nombre completo
+            <input
+              formControlName="name"
+              autocomplete="off"
+              placeholder="Nombre y apellidos"
+              [attr.aria-invalid]="showError('name')"
+              aria-describedby="name-error"
+            />
+            @if (showError('name')) {
+              <small id="name-error" class="field-error">
+                {{ form.controls.name.hasError('maxlength') ? 'El nombre no puede superar 120 caracteres.' : 'El nombre es obligatorio.' }}
+              </small>
+            }
+          </label>
+          <label>
+            Correo electrónico
+            <input
+              formControlName="email"
+              type="email"
+              autocomplete="off"
+              placeholder="correo@ejemplo.com"
+              [attr.aria-invalid]="showError('email')"
+              aria-describedby="email-error"
+            />
+            @if (showError('email')) {
+              <small id="email-error" class="field-error">
+                {{ form.controls.email.hasError('required') ? 'El correo es obligatorio.' : 'Ingresa un correo electrónico válido.' }}
+              </small>
+            }
+          </label>
+          <div class="row-actions">
+            <button class="primary" type="submit" [disabled]="busy()">
+              {{ busy() ? 'Registrando…' : activeTab().title }}
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+</div>
