@@ -1,7 +1,67 @@
-<div class="shell"><aside class="side"><a routerLink="/" class="logo"><b>✦</b><span>iaTutor<em>EDU</em></span></a><div class="identity"><div class="avatar">{{user.name.slice(0,2).toUpperCase()}}</div><div><strong>{{user.name}}</strong><small>{{label}}</small></div></div><span class="section-label">TU ESPACIO</span><nav>@for(n of nav;track n.id){<a [routerLink]="[base,n.id]" routerLinkActive="active" [attr.aria-label]="n.label" [title]="n.label"><i>{{n.icon}}</i><span>{{n.label}}</span></a>}</nav><div class="side-bottom"><small>Sesión segura con Auth0</small><button (click)="logout()" class="outline"><span>↪</span> Cerrar sesión</button></div></aside><div class="main"><header class="top"><div><span>Mi espacio / </span><strong>{{title()}}</strong></div><div class="top-actions"><button class="icon" (click)="theme.toggle()" [attr.aria-label]="theme.isDark()?'Activar tema claro':'Activar tema oscuro'">{{theme.isDark()?'☀':'☾'}}</button><span class="avatar">{{user.name.slice(0,2).toUpperCase()}}</span></div></header><main class="content">@if(isTutor){<div class="demo-note">Tus sesiones e informes de cierre están conectados al sistema. Disponibilidad, alumnos y videollamada siguen siendo datos de ejemplo de este navegador.</div>}@else{<div class="demo-note">Datos de ejemplo · Los cambios se guardan solo en este navegador hasta integrar el backend.</div>}
+<div class="shell"><aside class="side"><a routerLink="/" class="logo"><b>✦</b><span>iaTutor<em>EDU</em></span></a><div class="identity"><div class="avatar">{{user.name.slice(0,2).toUpperCase()}}</div><div><strong>{{user.name}}</strong><small>{{label}}@if(!isTutor && advisorId()){ · ID #{{advisorId()}}}</small></div></div><span class="section-label">TU ESPACIO</span><nav>@for(n of nav;track n.id){<a [routerLink]="[base,n.id]" routerLinkActive="active" [attr.aria-label]="n.label" [title]="n.label"><i>{{n.icon}}</i><span>{{n.label}}</span></a>}</nav><div class="side-bottom"><small>Sesión segura con Auth0</small><button (click)="logout()" class="outline"><span>↪</span> Cerrar sesión</button></div></aside><div class="main"><header class="top"><div><span>Mi espacio / </span><strong>{{title()}}</strong></div><div class="top-actions"><button class="icon" (click)="theme.toggle()" [attr.aria-label]="theme.isDark()?'Activar tema claro':'Activar tema oscuro'">{{theme.isDark()?'☀':'☾'}}</button><span class="avatar">{{user.name.slice(0,2).toUpperCase()}}</span></div></header><main class="content">@if(isTutor){<div class="demo-note">Tus sesiones e informes de cierre están conectados al sistema. Disponibilidad, alumnos y videollamada siguen siendo datos de ejemplo de este navegador.</div>}@else{<div class="demo-note">Expedientes CRM, documentos, solicitudes de soporte e indicadores SLA están conectados en tiempo real con el backend.</div>}
 @if(section()==='inicio'){
-<section class="hero"><div><span class="section-label">{{isTutor?'TU ESPACIO DE ENSEÑANZA':'TU ESPACIO DE SEGUIMIENTO'}}</span><h1>¡Hola, {{user.name.split(' ')[0]}}! <span>✦</span></h1><p>{{isTutor?'Organiza tus sesiones y ayuda a tus alumnos a avanzar.':'Acompaña la trayectoria académica de tus estudiantes.'}}</p></div><a class="primary" [routerLink]="[base,isTutor?'agenda':'expedientes']">{{isTutor?'Abrir agenda':'Ver expedientes'}} →</a></section>
-<div class="stats"><article><span class="stat-icon">▦</span><small>{{isTutor?'Sesiones pendientes':'Alumnos activos'}}</small><strong>{{isTutor?(tutorSessions().state==='ready'?tutorPending().length:'—'):activeStudents()}}</strong><span>{{isTutor?'Programadas sin informe de cierre':'Expedientes de muestra'}}</span></article><article><span class="stat-icon green">◎</span><small>{{isTutor?'Alumnos atendidos':'Alertas de inactividad'}}</small><strong>{{isTutor?(tutorSessions().state==='ready'?tutorStudentCount():'—'):alerts().length}}</strong><span>{{isTutor?'Con sesiones reservadas':'7 días o más'}}</span></article><article><span class="stat-icon orange">◷</span><small>{{isTutor?'Sesiones finalizadas':'Solicitudes abiertas'}}</small><strong>{{isTutor?(tutorSessions().state==='ready'?tutorClosed().length:'—'):openTickets().length}}</strong><span>{{isTutor?'Con informe registrado':'Seguimiento local'}}</span></article></div><h2>Accesos rápidos</h2><div class="quick-grid">@for(n of nav.slice(1,5);track n.id){<a [routerLink]="[base,n.id]" class="quick"><span class="stat-icon">{{n.icon}}</span><strong>{{n.label}}</strong><span>Gestionar y consultar →</span></a>}</div><section class="panel"><h2>{{isTutor?'Próximas sesiones':'Alumnos que requieren atención'}}</h2>@if(isTutor){@switch(tutorSessions().state){@case('loading'){<p aria-busy="true">Cargando sesiones…</p>}@case('error'){<p role="alert">{{tutorSessions().error}}</p><button class="outline" (click)="loadTutorSessions()">Reintentar</button>}@default{@for(s of tutorPending().slice(0,5);track s.sessionId){<div class="line"><div><strong>{{studentLabel(s)}}</strong><small>{{subjectName(s.subjectId)}}</small></div><span>{{formatDateTime(s.startAt)}} · {{s.durationMinutes}} min</span><span class="pill">{{sessionStatus(s.status)}}</span></div>}@empty{<p>No hay sesiones pendientes.</p>}}}}@else{@for(s of alerts();track s.id){<div class="line"><div><strong>{{s.name}}</strong><small>{{s.subject}}</small></div><span class="pill warn">{{s.inactive}} días sin actividad</span><a class="outline" [routerLink]="[base,'alertas']">Revisar</a></div>}@empty{<p>No hay alertas.</p>}}</section>
+<section class="hero"><div><span class="section-label">{{isTutor?'TU ESPACIO DE ENSEÑANZA':'TU ESPACIO DE SEGUIMIENTO'}}</span><h1>¡Hola, {{user.name.split(' ')[0]}}! <span>✦</span></h1><p>{{isTutor?'Organiza tus sesiones y ayuda a tus alumnos a avanzar.':'Acompaña la trayectoria académica, expedientes CRM y soporte de tus estudiantes.'}}</p></div><a class="primary" [routerLink]="[base,isTutor?'agenda':'expedientes']">{{isTutor?'Abrir agenda':'Consultar expedientes CRM'}} →</a></section>
+<div class="stats">
+  <article>
+    <span class="stat-icon">▦</span>
+    <small>{{isTutor?'Sesiones pendientes':'Tickets abiertos / en revisión'}}</small>
+    <strong>{{isTutor?(tutorSessions().state==='ready'?tutorPending().length:'—'):(supportTickets().state==='ready'?realOpenTickets().length:'—')}}</strong>
+    <span>{{isTutor?'Programadas sin informe de cierre':'Solicitudes activas en mesa de ayuda'}}</span>
+  </article>
+  <article>
+    <span class="stat-icon green">◎</span>
+    <small>{{isTutor?'Alumnos atendidos':'Cumplimiento SLA (30 días)'}}</small>
+    <strong>{{isTutor?(tutorSessions().state==='ready'?tutorStudentCount():'—'):(slaReport().state==='ready'?(slaReport().data?.compliancePercent !== null && slaReport().data?.compliancePercent !== undefined ? slaReport().data?.compliancePercent + '%' : 'S/D'):'—')}}</strong>
+    <span>{{isTutor?'Con sesiones reservadas':'Meta de resolución menor a ' + (slaReport().data?.targetHours ?? 24) + ' h'}}</span>
+  </article>
+  <article>
+    <span class="stat-icon orange">◷</span>
+    <small>{{isTutor?'Sesiones finalizadas':'Alertas / Fuera de SLA'}}</small>
+    <strong>{{isTutor?(tutorSessions().state==='ready'?tutorClosed().length:'—'):(supportTickets().state==='ready'?realOverdueTickets().length:'—')}}</strong>
+    <span>{{isTutor?'Con informe registrado':'Tickets abiertos con 24 h o más'}}</span>
+  </article>
+</div>
+<h2>Accesos rápidos</h2><div class="quick-grid">@for(n of nav.slice(1,5);track n.id){<a [routerLink]="[base,n.id]" class="quick"><span class="stat-icon">{{n.icon}}</span><strong>{{n.label}}</strong><span>Gestionar y consultar →</span></a>}</div>
+<section class="panel">
+  <div class="panel-heading">
+    <h2>{{isTutor?'Próximas sesiones':'Solicitudes de soporte y alertas prioritarias'}}</h2>
+    @if(!isTutor){<button class="outline" (click)="loadAdvisorSupportData()" [disabled]="supportTickets().state==='loading'">Actualizar</button>}
+  </div>
+  @if(isTutor){
+    @switch(tutorSessions().state){
+      @case('loading'){<p aria-busy="true">Cargando sesiones…</p>}
+      @case('error'){<p role="alert">{{tutorSessions().error}}</p><button class="outline" (click)="loadTutorSessions()">Reintentar</button>}
+      @default{
+        @for(s of tutorPending().slice(0,5);track s.sessionId){
+          <div class="line"><div><strong>{{studentLabel(s)}}</strong><small>{{subjectName(s.subjectId)}}</small></div><span>{{formatDateTime(s.startAt)}} · {{s.durationMinutes}} min</span><span class="pill">{{sessionStatus(s.status)}}</span></div>
+        }@empty{<p>No hay sesiones pendientes.</p>}
+      }
+    }
+  }@else{
+    @switch(supportTickets().state){
+      @case('loading'){<p aria-busy="true">Cargando solicitudes de soporte…</p>}
+      @case('error'){<p role="alert" class="error-text">{{supportTickets().error}}</p><button class="outline" (click)="loadSupportTickets()">Reintentar</button>}
+      @default{
+        @for(t of realOpenTickets().slice(0,5);track t.id){
+          <div class="line">
+            <div>
+              <strong>Ticket #{{t.id}} · Estudiante #{{t.studentId}}</strong>
+              <small>{{t.description}}</small>
+            </div>
+            <div class="pill-group">
+              <span class="pill" [class.warn]="!t.withinSla || t.priority==='ALTA'">{{ticketPriorityLabel(t.priority)}}</span>
+              <span class="pill">{{ticketStatusLabel(t.status)}} · {{formatElapsed(t.elapsedMinutes)}}</span>
+            </div>
+            <div class="row-actions">
+              <button class="outline" (click)="searchExpediente(t.studentId)" [routerLink]="[base,'expedientes']">Expediente #{{t.studentId}}</button>
+              <a class="outline" [routerLink]="[base,'soporte']">Atender</a>
+            </div>
+          </div>
+        }@empty{<p>No hay solicitudes de soporte abiertas en este momento.</p>}
+      }
+    }
+  }
+</section>
 }@else{
 <div class="heading"><div><span class="section-label">{{label}}</span><h1>{{title()}}</h1><p>Consulta y gestiona la información de tu espacio.</p></div></div>
 @if(notice()){<div role="status" class="notice">{{notice()}} <button (click)="notice.set('')" aria-label="Cerrar aviso">×</button></div>}
@@ -14,16 +74,676 @@
 <section class="panel"><h2>{{section()==='agenda'?'Sesiones programadas':'Sesiones y cierre académico'}}</h2><div class="table-wrap"><table><thead><tr><th>Alumno</th><th>Materia</th><th>Fecha y hora</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>@for(s of sessions();track s.id){<tr><td>{{s.student}}</td><td>{{s.subject}}</td><td>{{s.date}} · {{s.time}}</td><td><span class="pill">{{s.status}}</span></td><td><div class="row-actions">@if(s.status==='Solicitada'){<button class="outline" (click)="updateSession(s.id,'Programada')">Aceptar</button>}@if(s.status==='En curso'||s.status==='Programada'){<button class="outline" (click)="openReport(s)">Cerrar / informar</button>}@if(s.status==='Finalizada'){<button class="outline" (click)="openReport(s)">Editar informe</button>}@if(s.status==='Programada'||s.status==='Solicitada'){<button class="outline" (click)="updateSession(s.id,'Cancelada')">Cancelar</button>}</div></td></tr>}</tbody></table></div><p class="muted">La videollamada real y el enlace de reunión se integrarán con el backend.</p></section>@for(s of closed();track s.id){<article class="panel"><h3>Informe · {{s.student}}</h3><p class="report">{{s.report}}</p></article>}
 }@else if(section()==='disponibilidad'){
 <section class="panel"><h2>Añadir un horario disponible</h2><form class="inline-form" (ngSubmit)="addSlot()"><label>Día<select name="day" [(ngModel)]="day">@for(d of days;track d){<option>{{d}}</option>}</select></label><label>Desde<input name="start" type="time" [(ngModel)]="start" required></label><label>Hasta<input name="end" type="time" [(ngModel)]="end" required></label><button class="primary" type="submit">Añadir horario</button></form></section><section class="panel"><h2>Mi disponibilidad</h2>@for(s of slots();track s.id){<div class="line"><strong>{{s.day}}</strong><span>{{s.start}} – {{s.end}}</span><button class="outline" (click)="removeSlot(s.id)">Eliminar</button></div>}@empty{<p>No hay horarios registrados.</p>}</section>
-}@else if(section()==='alumnos'||section()==='expedientes'||section()==='planes'||section()==='alertas'){
-<section class="panel"><div class="panel-heading"><h2>{{section()==='alertas'?'Inactividad de 7 días o más':'Listado de estudiantes'}}</h2><input aria-label="Buscar alumno" placeholder="Buscar alumno o materia…" [value]="search()" (input)="search.set($any($event.target).value)"></div><div class="table-wrap"><table><thead><tr><th>Alumno</th><th>Materia</th><th>Avance de ejemplo</th><th>Inactividad</th><th>Estado</th><th>Plan / diagnóstico</th></tr></thead><tbody>@for(s of filtered();track s.id){@if(section()!=='alertas'||s.inactive>=7){<tr><td><strong>{{s.name}}</strong></td><td>{{s.subject}}</td><td><div class="progress"><i [style.width.%]="s.progress"></i></div>{{s.progress}}%</td><td><span [class.warn]="s.inactive>=7" class="pill">{{s.inactive}} días</span></td><td>@if(!isTutor){<select [value]="s.status" (change)="changeStatus(s.id,$event)">@for(st of statuses;track st){<option>{{st}}</option>}</select>}@else{<span class="pill">{{s.status}}</span>}</td><td>{{s.plan}} @if(!isTutor){<button class="outline" (click)="editPlan(s)">Editar</button>}</td></tr>}}@empty{<tr><td colspan="6">No hay coincidencias.</td></tr>}</tbody></table></div></section>
+}@else if(!isTutor && section()==='expedientes'){
+
+<!-- ======================================================================= -->
+<!-- EXPEDIENTES CRM REALES (/api/v1/crm/students/{studentId})               -->
+<!-- ======================================================================= -->
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <h2>Consulta de expediente CRM por estudiante</h2>
+      <p class="muted">Ingresa el ID del estudiante (<code>studentId</code>) para consultar su estado actual, documentos y transiciones.</p>
+    </div>
+  </div>
+  <form class="inline-form crm-search-form" (ngSubmit)="searchExpediente()">
+    <label>
+      ID del estudiante (studentId)
+      <input
+        name="crmStudentIdInput"
+        type="number"
+        min="1"
+        step="1"
+        placeholder="Ej. 1"
+        [(ngModel)]="crmStudentIdInput"
+        required />
+    </label>
+    <button class="primary" type="submit" [disabled]="crmExpediente().state==='loading'">
+      {{crmExpediente().state==='loading' ? 'Consultando…' : 'Consultar expediente'}}
+    </button>
+    @if(crmExpediente().data; as exp){
+      <button type="button" class="outline" (click)="loadCrmStudent(exp.studentId)" [disabled]="crmExpediente().state==='loading'">
+        ↻ Recargar #{{exp.studentId}}
+      </button>
+    }
+  </form>
+</section>
+
+@if(crmExpediente().state==='idle'){
+  <section class="panel">
+    <p class="muted">Busca un estudiante por su <code>studentId</code> para gestionar su expediente CRM, verificar metadatos de documentos y revisar el historial de transiciones.</p>
+  </section>
+}
+
+@if(crmExpediente().state==='loading'){
+  <section class="panel" aria-busy="true">
+    <p>Cargando expediente CRM, documentos e historial de transiciones…</p>
+  </section>
+}
+
+@if(crmExpediente().state==='error'){
+  <section class="panel">
+    <p role="alert" class="error-text">{{crmExpediente().error}}</p>
+    <button type="button" class="outline" (click)="searchExpediente()">Reintentar</button>
+  </section>
+}
+
+@if(crmExpediente().state==='ready' && crmExpediente().data; as exp){
+
+  <!-- RESUMEN DEL EXPEDIENTE Y CAMBIO DE ESTADO -->
+  <div class="stats">
+    <article>
+      <small>EXPEDIENTE CRM</small>
+      <strong>#{{exp.id}}</strong>
+      <span>Estudiante ID #{{exp.studentId}}</span>
+    </article>
+    <article>
+      <small>ESTADO ACTUAL</small>
+      <strong>{{expedienteStatusLabel(exp.status)}}</strong>
+      <span>Código: {{exp.status}}</span>
+    </article>
+    <article>
+      <small>ASESOR ASIGNADO</small>
+      <strong>{{exp.advisorId ? 'Asesor #' + exp.advisorId : 'Sin asignar'}}</strong>
+      <span>Actualizado: {{formatCrmDate(exp.updatedAt)}}</span>
+    </article>
+  </div>
+
+  <!-- CAMBIO DE ESTADO DEL EXPEDIENTE -->
+  <section class="panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Cambiar estado del expediente</h2>
+        <p class="muted">
+          Estado actual: <strong>{{expedienteStatusLabel(exp.status)}} ({{exp.status}})</strong>.
+          @if(allowedNextStatuses().length > 0){
+            Transiciones permitidas desde este estado:
+            @for(st of allowedNextStatuses(); track st; let last = $last){
+              <code>{{st}}</code>{{last ? '.' : ', '}}
+            }
+          }@else{
+            Este estado es terminal y no admite más transiciones.
+          }
+        </p>
+      </div>
+      <span class="pill">{{expedienteStatusLabel(exp.status)}}</span>
+    </div>
+
+    @if(!allDocumentsVerified() && (exp.status === 'EN_REVISION' || exp.status === 'ENTREVISTA')){
+      <p class="muted warn-note">
+        ⓘ Nota de validación: Para aprobar el expediente (<code>APROBADO</code>) el backend exige que exista al menos un documento y que todos los documentos registrados estén en estado <code>VERIFICADO</code>.
+      </p>
+    }
+
+    @if(crmStatusError()){
+      <p role="alert" class="error-text">{{crmStatusError()}}</p>
+    }
+
+    <form class="crm-status-form" (ngSubmit)="submitCrmStatusChange()">
+      <div class="crm-form-grid">
+        <label>
+          Nuevo estado
+          <select name="nextCrmStatus" [(ngModel)]="nextCrmStatus" [disabled]="crmStatusBusy()">
+            @for(st of allExpedienteStatuses; track st){
+              <option [ngValue]="st">
+                {{expedienteStatusLabel(st)}} ({{st}}){{allowedNextStatuses().includes(st) ? ' · Permitido' : ''}}
+              </option>
+            }
+          </select>
+        </label>
+
+        <label>
+          Observación / Nota de transición (opcional, máx. 500 caracteres)
+          <input
+            name="crmStatusNote"
+            type="text"
+            maxlength="500"
+            placeholder="Ej. Documentación validada y entrevista concluida."
+            [(ngModel)]="crmStatusNote"
+            [disabled]="crmStatusBusy()" />
+        </label>
+      </div>
+
+      <div class="row-actions">
+        <button type="submit" class="primary" [disabled]="crmStatusBusy()">
+          {{crmStatusBusy() ? 'Actualizando estado…' : 'Aplicar cambio de estado'}}
+        </button>
+      </div>
+    </form>
+
+    <!-- ASIGNACIÓN DE ASESOR (PATCH /crm/students/{studentId}/advisor) -->
+    <div class="advisor-assign-box">
+      <h3>Asignación de asesor al expediente</h3>
+      <p class="muted">Asesor actual: <strong>{{exp.advisorId ? '#' + exp.advisorId : 'Sin asignar'}}</strong> (la reasignación en el backend requiere permisos de administrador).</p>
+      @if(crmAdvisorError()){
+        <p role="alert" class="error-text">{{crmAdvisorError()}}</p>
+      }
+      <form class="inline-form" (ngSubmit)="submitAssignAdvisor()">
+        <label>
+          ID de asesor (advisorId)
+          <input
+            name="crmAdvisorIdInput"
+            type="number"
+            min="1"
+            step="1"
+            [(ngModel)]="crmAdvisorIdInput"
+            required
+            [disabled]="crmAdvisorBusy()" />
+        </label>
+        <button type="submit" class="outline" [disabled]="crmAdvisorBusy()">
+          {{crmAdvisorBusy() ? 'Asignando…' : 'Asignar asesor'}}
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- DOCUMENTOS DEL EXPEDIENTE (/api/v1/crm/students/{studentId}/documents) -->
+  <section class="panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Documentos del expediente (metadatos)</h2>
+        <p class="muted">Verifica o rechaza los documentos registrados del estudiante #{{exp.studentId}}.</p>
+      </div>
+      <button type="button" class="outline" (click)="loadCrmDocuments(exp.studentId)" [disabled]="crmDocuments().state==='loading'">
+        Actualizar documentos
+      </button>
+    </div>
+
+    @switch(crmDocuments().state){
+      @case('loading'){<p aria-busy="true">Cargando documentos…</p>}
+      @case('error'){
+        <p role="alert" class="error-text">{{crmDocuments().error}}</p>
+        <button type="button" class="outline" (click)="loadCrmDocuments(exp.studentId)">Reintentar</button>
+      }
+      @default{
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nombre del documento</th>
+                <th>Tipo</th>
+                <th>Estado</th>
+                <th>Observación de revisión</th>
+                <th>Registrado / Revisado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for(doc of crmDocuments().data ?? []; track doc.id){
+                <tr>
+                  <td>#{{doc.id}}</td>
+                  <td><strong>{{doc.name}}</strong></td>
+                  <td><code>{{doc.type}}</code></td>
+                  <td>
+                    <span
+                      class="pill"
+                      [class.green]="doc.status==='VERIFICADO'"
+                      [class.warn]="doc.status==='RECHAZADO'">
+                      {{documentStatusLabel(doc.status)}}
+                    </span>
+                  </td>
+                  <td>{{doc.reviewNote || '—'}}</td>
+                  <td>
+                    <small>Alta: {{formatCrmDate(doc.createdAt)}}</small>
+                    @if(doc.reviewedAt){
+                      <small>Revisión: {{formatCrmDate(doc.reviewedAt)}}</small>
+                    }
+                  </td>
+                  <td>
+                    <div class="row-actions">
+                      <button
+                        type="button"
+                        class="outline"
+                        (click)="openDocumentVerification(doc, 'VERIFICADO')">
+                        ✓ Verificar
+                      </button>
+                      <button
+                        type="button"
+                        class="outline"
+                        (click)="openDocumentVerification(doc, 'RECHAZADO')">
+                        ✕ Rechazar
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }@empty{
+                <tr>
+                  <td colspan="7">No hay documentos registrados para este estudiante.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+
+    <!-- REGISTRO DE METADATOS DE DOCUMENTO (POST /crm/students/{studentId}/documents) -->
+    <div class="advisor-assign-box">
+      <h3>Registrar metadatos de documento</h3>
+      <p class="muted">Sin carga de archivos binarios (solo nombre y tipo según el contrato del backend).</p>
+      @if(crmDocAddError()){
+        <p role="alert" class="error-text">{{crmDocAddError()}}</p>
+      }
+      <form class="inline-form" (ngSubmit)="submitAddDocument()">
+        <label>
+          Nombre del documento
+          <input
+            name="newDocName"
+            type="text"
+            maxlength="255"
+            placeholder="Ej. Identificación oficial / Kardex"
+            [(ngModel)]="newDocName"
+            required
+            [disabled]="crmDocAddBusy()" />
+        </label>
+        <label>
+          Tipo
+          <input
+            name="newDocType"
+            type="text"
+            maxlength="50"
+            placeholder="Ej. IDENTIFICACION"
+            [(ngModel)]="newDocType"
+            required
+            [disabled]="crmDocAddBusy()" />
+        </label>
+        <button type="submit" class="outline" [disabled]="crmDocAddBusy()">
+          {{crmDocAddBusy() ? 'Registrando…' : '+ Registrar metadatos'}}
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- HISTORIAL DE TRANSICIONES (/api/v1/crm/students/{studentId}/transitions) -->
+  <section class="panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Historial de transiciones del expediente</h2>
+        <p class="muted">Bitácora de cambios de estado registrados para el estudiante #{{exp.studentId}}.</p>
+      </div>
+      <button type="button" class="outline" (click)="loadCrmTransitions(exp.studentId)" [disabled]="crmTransitions().state==='loading'">
+        Actualizar historial
+      </button>
+    </div>
+
+    @switch(crmTransitions().state){
+      @case('loading'){<p aria-busy="true">Cargando historial de transiciones…</p>}
+      @case('error'){
+        <p role="alert" class="error-text">{{crmTransitions().error}}</p>
+        <button type="button" class="outline" (click)="loadCrmTransitions(exp.studentId)">Reintentar</button>
+      }
+      @default{
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Estado anterior</th>
+                <th>Nuevo estado</th>
+                <th>Usuario actor</th>
+                <th>Observación</th>
+                <th>Fecha y hora</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for(tr of crmTransitions().data ?? []; track tr.id){
+                <tr>
+                  <td>#{{tr.id}}</td>
+                  <td><span class="pill">{{expedienteStatusLabel(tr.previousStatus)}}</span></td>
+                  <td><span class="pill green">{{expedienteStatusLabel(tr.newStatus)}}</span></td>
+                  <td>Usuario #{{tr.actorUserId}}</td>
+                  <td>{{tr.note || '—'}}</td>
+                  <td>{{formatCrmDate(tr.createdAt)}}</td>
+                </tr>
+              }@empty{
+                <tr>
+                  <td colspan="6">Aún no se han registrado transiciones de estado en este expediente.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </section>
+
+}
+
+}@else if(!isTutor && section()==='alertas'){
+
+<!-- ======================================================================= -->
+<!-- ALERTAS DE INACTIVIDAD / RIESGO DE ABANDONO (Tickets prioridad ALTA)    -->
+<!-- ======================================================================= -->
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <h2>Alertas de inactividad y riesgo de abandono</h2>
+      <p class="muted">Tickets prioritarios (prioridad ALTA y fuera de SLA) generados por el sistema o estudiantes que requieren seguimiento inmediato.</p>
+    </div>
+    <button type="button" class="outline" (click)="loadSupportTickets()" [disabled]="supportTickets().state==='loading'">
+      Actualizar alertas
+    </button>
+  </div>
+
+  @switch(supportTickets().state){
+    @case('loading'){<p aria-busy="true">Cargando alertas…</p>}
+    @case('error'){
+      <p role="alert" class="error-text">{{supportTickets().error}}</p>
+      <button type="button" class="outline" (click)="loadSupportTickets()">Reintentar</button>
+    }
+    @default{
+      @for(t of highPriorityAlertTickets(); track t.id){
+        <div class="line">
+          <div>
+            <strong>Ticket #{{t.id}} · Estudiante #{{t.studentId}}</strong>
+            <small>{{t.description}}</small>
+            <small>Creado: {{formatCrmDate(t.createdAt)}} · Tiempo transcurrido: {{formatElapsed(t.elapsedMinutes)}}</small>
+          </div>
+          <div class="pill-group">
+            <span class="pill warn">{{ticketPriorityLabel(t.priority)}}</span>
+            <span class="pill" [class.warn]="!t.withinSla">{{ticketStatusLabel(t.status)}}</span>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="outline" (click)="searchExpediente(t.studentId)" [routerLink]="[base,'expedientes']">
+              Ver expediente #{{t.studentId}}
+            </button>
+            <a class="primary" [routerLink]="[base,'soporte']">Atender ticket</a>
+          </div>
+        </div>
+      }@empty{
+        <p>No hay alertas activas de prioridad alta en este momento.</p>
+      }
+    }
+  }
+</section>
+
+}@else if(section()==='alumnos'||section()==='planes'){
+<section class="panel"><div class="panel-heading"><h2>Listado de estudiantes</h2><input aria-label="Buscar alumno" placeholder="Buscar alumno o materia…" [value]="search()" (input)="search.set($any($event.target).value)"></div><div class="table-wrap"><table><thead><tr><th>Alumno</th><th>Materia</th><th>Avance de ejemplo</th><th>Inactividad</th><th>Estado</th><th>Plan / diagnóstico</th></tr></thead><tbody>@for(s of filtered();track s.id){<tr><td><strong>{{s.name}}</strong></td><td>{{s.subject}}</td><td><div class="progress"><i [style.width.%]="s.progress"></i></div>{{s.progress}}%</td><td><span [class.warn]="s.inactive>=7" class="pill">{{s.inactive}} días</span></td><td><span class="pill">{{s.status}}</span></td><td>{{s.plan}} @if(!isTutor){<button class="outline" (click)="editPlan(s)">Editar</button>}</td></tr>}@empty{<tr><td colspan="6">No hay coincidencias.</td></tr>}</tbody></table></div></section>
 }@else if(section()==='soporte'||section()==='indicadores'){
-@if(section()==='indicadores'){<div class="stats"><article><small>Solicitudes abiertas</small><strong>{{openTickets().length}}</strong></article><article><small>Abiertas fuera de plazo</small><strong>{{overdue()}}</strong><span>Revisa las horas por solicitud</span></article><article><small>Resueltas en menos de 24 h</small><strong>{{sla()}}%</strong><span>Indicador de muestra</span></article></div>}
-<section class="panel"><h2>Solicitudes de soporte</h2>@for(t of tickets();track t.id){<div class="line"><div><strong>{{t.topic}}</strong><small>{{t.student}} · {{t.hours}} h transcurridas</small>@if(t.answer){<small>{{t.answer}}</small>}</div><span class="pill" [class.warn]="t.hours>=24 && t.status==='Abierto'">{{t.status}}</span><button class="outline" (click)="reply(t)">{{t.status==='Resuelto'?'Editar respuesta':'Responder'}}</button></div>}</section>
+
+<!-- ======================================================================= -->
+<!-- GESTIÓN DE SOPORTE Y REPORTE DE SLA (/api/v1/support/tickets y /sla)    -->
+<!-- ======================================================================= -->
+
+@if(section()==='indicadores'){
+  <section class="panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Reporte oficial de SLA (últimos 30 días)</h2>
+        <p class="muted">Métricas calculadas en tiempo real desde <code>GET /api/v1/support/sla</code>.</p>
+      </div>
+      <button type="button" class="outline" (click)="loadSlaReport()" [disabled]="slaReport().state==='loading'">
+        Actualizar SLA
+      </button>
+    </div>
+
+    @switch(slaReport().state){
+      @case('loading'){<p aria-busy="true">Cargando indicadores de SLA…</p>}
+      @case('error'){
+        <p role="alert" class="error-text">{{slaReport().error}}</p>
+        <button type="button" class="outline" (click)="loadSlaReport()">Reintentar</button>
+      }
+      @default{
+        @if(slaReport().data; as sla){
+          <div class="stats sla-stats-grid">
+            <article>
+              <small>CUMPLIMIENTO DE SLA</small>
+              <strong>{{sla.compliancePercent !== null ? sla.compliancePercent + '%' : 'S/D'}}</strong>
+              <span>Meta de atención: &lt; {{sla.targetHours}} horas</span>
+            </article>
+            <article>
+              <small>TIEMPO PROMEDIO DE RESOLUCIÓN</small>
+              <strong>{{sla.averageResolutionHours !== null ? sla.averageResolutionHours + ' h' : 'S/D'}}</strong>
+              <span>Calculado sobre {{sla.closed}} ticket(s) cerrado(s)</span>
+            </article>
+            <article>
+              <small>TICKETS ABIERTOS FUERA DE PLAZO</small>
+              <strong>{{sla.openOverdue}}</strong>
+              <span>De {{sla.open}} ticket(s) abiertos actualmente</span>
+            </article>
+            <article>
+              <small>TOTAL DE TICKETS EN PERIODO</small>
+              <strong>{{sla.total}}</strong>
+              <span>Desde {{formatCrmDate(sla.from)}}</span>
+            </article>
+            <article>
+              <small>CERRADOS DENTRO DE SLA</small>
+              <strong>{{sla.closedWithinSla}}</strong>
+              <span>Resueltos en menos de {{sla.targetHours}} h</span>
+            </article>
+            <article>
+              <small>CERRADOS FUERA DE SLA</small>
+              <strong>{{sla.closedOutsideSla}}</strong>
+              <span>Excedieron las {{sla.targetHours}} h</span>
+            </article>
+          </div>
+        }
+      }
+    }
+  </section>
+}
+
+<section class="panel">
+  <div class="panel-heading">
+    <div>
+      <h2>Solicitudes de soporte</h2>
+      <p class="muted">
+        Asígnate tickets abiertos, registra tu respuesta para el estudiante y cierra las solicitudes atendidas.
+      </p>
+    </div>
+    <div class="row-actions">
+      <select
+        aria-label="Filtrar por estado"
+        [value]="ticketStatusFilter()"
+        (change)="onTicketFilterChange($any($event.target).value)">
+        <option value="">Todos los estados</option>
+        <option value="ABIERTO">Abiertos</option>
+        <option value="EN_REVISION">En revisión</option>
+        <option value="CERRADO">Cerrados</option>
+      </select>
+      <button type="button" class="outline" (click)="loadSupportTickets()" [disabled]="supportTickets().state==='loading'">
+        Actualizar lista
+      </button>
+    </div>
+  </div>
+
+  @if(ticketActionError()){
+    <p role="alert" class="error-text">{{ticketActionError()}}</p>
+  }
+
+  @switch(supportTickets().state){
+    @case('loading'){<p aria-busy="true">Cargando solicitudes de soporte…</p>}
+    @case('error'){
+      <p role="alert" class="error-text">{{supportTickets().error}}</p>
+      <button type="button" class="outline" (click)="loadSupportTickets()">Reintentar</button>
+    }
+    @default{
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ticket</th>
+              <th>Estudiante</th>
+              <th>Descripción y respuesta</th>
+              <th>Prioridad / SLA</th>
+              <th>Asesor</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for(t of supportTickets().data ?? []; track t.id){
+              <tr>
+                <td>
+                  <strong>#{{t.id}}</strong>
+                  <small class="block-meta">{{formatCrmDate(t.createdAt)}}</small>
+                </td>
+                <td>
+                  <strong>Estudiante #{{t.studentId}}</strong>
+                  <button
+                    type="button"
+                    class="link-btn"
+                    (click)="searchExpediente(t.studentId)"
+                    [routerLink]="[base,'expedientes']">
+                    Ver CRM →
+                  </button>
+                </td>
+                <td class="ticket-desc-cell">
+                  <p class="ticket-desc">{{t.description}}</p>
+                  @if(t.response){
+                    <div class="ticket-reply-preview">
+                      <strong>Respuesta:</strong> {{t.response}}
+                    </div>
+                  }
+                </td>
+                <td>
+                  <span class="pill" [class.warn]="t.priority==='ALTA'">{{ticketPriorityLabel(t.priority)}}</span>
+                  <small class="block-meta">
+                    {{formatElapsed(t.elapsedMinutes)}} · {{t.withinSla ? 'Dentro de SLA' : 'Fuera de SLA'}}
+                  </small>
+                </td>
+                <td>
+                  @if(t.advisorId){
+                    <span class="pill" [class.green]="isMyTicket(t)">
+                      Asesor #{{t.advisorId}}{{isMyTicket(t) ? ' (Tú)' : ''}}
+                    </span>
+                  }@else{
+                    <span class="muted">Sin asignar</span>
+                  }
+                </td>
+                <td>
+                  <span
+                    class="pill"
+                    [class.warn]="!t.withinSla && t.status!=='CERRADO'"
+                    [class.green]="t.status==='CERRADO'">
+                    {{ticketStatusLabel(t.status)}}
+                  </span>
+                </td>
+                <td>
+                  <div class="row-actions">
+                    @if(t.status !== 'CERRADO'){
+                      @if(!isMyTicket(t)){
+                        <button
+                          type="button"
+                          class="outline"
+                          [disabled]="assigningTicketId() === t.id"
+                          (click)="assignTicketToMe(t)">
+                          {{assigningTicketId() === t.id ? 'Asignando…' : 'Asignarme'}}
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="outline"
+                        [disabled]="!t.advisorId"
+                        [title]="t.advisorId ? 'Responder al estudiante' : 'Primero debes asignarte el ticket'"
+                        (click)="openSupportReplyModal(t)">
+                        {{t.response ? 'Editar respuesta' : 'Responder'}}
+                      </button>
+                      <button
+                        type="button"
+                        class="primary"
+                        [disabled]="!t.response || closingTicketId() === t.id"
+                        [title]="t.response ? 'Cerrar ticket resuelto' : 'El ticket debe tener respuesta antes de cerrarse'"
+                        (click)="closeSupportTicket(t)">
+                        {{closingTicketId() === t.id ? 'Cerrando…' : 'Cerrar'}}
+                      </button>
+                    }@else{
+                      <span class="muted">Cerrado ({{formatCrmDate(t.closedAt)}})</span>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }@empty{
+              <tr>
+                <td colspan="7">No hay solicitudes de soporte registradas para el filtro seleccionado.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>
 }}
 <footer>© 2026 iaTutorEDU · IA cuando quieras. Humanos cuando los necesites.</footer></main></div></div>
+
+<!-- MODAL: VERIFICAR / RECHAZAR DOCUMENTO CRM -->
+@if(verifyingDoc(); as doc){
+  <div class="overlay">
+    <section class="modal" role="dialog" aria-modal="true" aria-label="Verificar documento CRM">
+      <h2>Revisión de documento · #{{doc.id}}</h2>
+      <p class="muted">{{doc.name}} (<code>{{doc.type}}</code>) · Estudiante #{{doc.studentId}}</p>
+      @if(docReviewError()){
+        <p role="alert" class="error-text">{{docReviewError()}}</p>
+      }
+      <form (ngSubmit)="submitDocumentVerification()">
+        <label>
+          Dictamen de verificación
+          <select name="docReviewStatus" [(ngModel)]="docReviewStatus" [disabled]="docReviewBusy()">
+            <option value="VERIFICADO">Verificado (VERIFICADO)</option>
+            <option value="RECHAZADO">Rechazado (RECHAZADO)</option>
+          </select>
+        </label>
+        <label>
+          Observación (opcional, máx. 500 caracteres)
+          <textarea
+            name="docReviewNote"
+            rows="3"
+            maxlength="500"
+            placeholder="Escribe una nota sobre la revisión del documento…"
+            [(ngModel)]="docReviewNote"
+            [disabled]="docReviewBusy()"></textarea>
+        </label>
+        <div class="row-actions">
+          <button type="button" class="outline" (click)="closeDocumentVerification()" [disabled]="docReviewBusy()">
+            Cancelar
+          </button>
+          <button type="submit" class="primary" [disabled]="docReviewBusy()">
+            {{docReviewBusy() ? 'Guardando…' : 'Guardar verificación'}}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}
+
+<!-- MODAL: RESPONDER TICKET DE SOPORTE REAL -->
+@if(activeSupportTicket(); as t){
+  <div class="overlay">
+    <section class="modal" role="dialog" aria-modal="true" aria-label="Responder solicitud de soporte">
+      <h2>Responder ticket #{{t.id}} · Estudiante #{{t.studentId}}</h2>
+      <p class="muted">{{t.description}}</p>
+      @if(supportReplyError()){
+        <p role="alert" class="error-text">{{supportReplyError()}}</p>
+      }
+      <form (ngSubmit)="submitSupportReply()">
+        <label>
+          Respuesta del asesor (máx. 2000 caracteres)
+          <textarea
+            name="supportAnswerText"
+            [(ngModel)]="supportAnswerText"
+            required
+            maxlength="2000"
+            rows="5"
+            placeholder="Escribe una orientación clara para el estudiante…"
+            [disabled]="supportReplyBusy()"></textarea>
+        </label>
+        <div class="row-actions">
+          <button type="button" class="outline" (click)="closeSupportReplyModal()" [disabled]="supportReplyBusy()">
+            Cancelar
+          </button>
+          <button type="submit" class="primary" [disabled]="supportReplyBusy()">
+            {{supportReplyBusy() ? 'Enviando…' : 'Enviar respuesta'}}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}
+
 @if(selectedStudent();as s){<div class="overlay"><section class="modal" role="dialog" aria-modal="true" aria-label="Modificar plan"><h2>Plan académico · {{s.name}}</h2><p>Diagnóstico de muestra: {{s.progress}}% de avance.</p><form (ngSubmit)="savePlan()"><label>Estrategia de seguimiento<textarea name="plan" [(ngModel)]="plan" required rows="5"></textarea></label><div class="row-actions"><button type="button" class="outline" (click)="selectedStudent.set(null)">Cancelar</button><button class="primary" type="submit">Guardar plan</button></div></form></section></div>}
 @if(selectedSession();as s){<div class="overlay"><section class="modal" role="dialog" aria-modal="true" aria-label="Informe de cierre"><h2>Informe de cierre · {{s.student}}</h2><form (ngSubmit)="saveReport()"><label>Temas abordados<input name="topic" [(ngModel)]="reportTopic" required></label><label>Dificultades identificadas<textarea name="difficulties" [(ngModel)]="difficulties" required></textarea></label><label>Actividades sugeridas<textarea name="activities" [(ngModel)]="activities" required></textarea></label><label>Grado de comprensión<select name="understanding" [(ngModel)]="understanding"><option>Inicial</option><option>En desarrollo</option><option>Dominado</option></select></label><label class="check"><input type="checkbox" name="followup" [(ngModel)]="followup"> Requiere continuidad</label><div class="row-actions"><button type="button" class="outline" (click)="selectedSession.set(null)">Cancelar</button><button type="submit" class="primary">Guardar cierre</button></div></form></section></div>}
-@if(selectedTicket();as t){<div class="overlay"><section class="modal" role="dialog" aria-modal="true" aria-label="Responder solicitud"><h2>{{t.topic}}</h2><form (ngSubmit)="saveReply()"><label>Respuesta<textarea name="answer" [(ngModel)]="answer" required rows="5"></textarea></label><div class="row-actions"><button type="button" class="outline" (click)="selectedTicket.set(null)">Cancelar</button><button type="submit" class="primary">Guardar respuesta</button></div></form></section></div>}
 
 @if(closureSession();as s){<div class="overlay"><section class="modal" role="dialog" aria-modal="true" aria-label="Informe de cierre"><h2>Informe de cierre · {{studentLabel(s)}}</h2><p class="muted">{{subjectName(s.subjectId)}} · {{formatDateTime(s.startAt)}}. Todos los campos son obligatorios; al guardar, la sesión queda finalizada.</p>@if(closureError()){<p role="alert" class="error-text">{{closureError()}}</p>}<form (ngSubmit)="submitClosure()"><label>Temas abordados<textarea name="topics" [(ngModel)]="closureTopics" required maxlength="2000" rows="3" [attr.aria-invalid]="closureAttempted() && !closureTopics.trim()"></textarea></label><label>Dificultades identificadas<textarea name="obstacles" [(ngModel)]="closureObstacles" required maxlength="2000" rows="3" [attr.aria-invalid]="closureAttempted() && !closureObstacles.trim()"></textarea></label><label>Actividades sugeridas<textarea name="activities" [(ngModel)]="closureActivities" required maxlength="2000" rows="3" [attr.aria-invalid]="closureAttempted() && !closureActivities.trim()"></textarea></label><label>Grado de comprensión<select name="comprehension" [(ngModel)]="closureComprehension" required><option>Inicial</option><option>En desarrollo</option><option>Dominado</option></select></label><label class="check"><input type="checkbox" name="continuity" [(ngModel)]="closureContinuity"> Requiere continuidad</label><div class="row-actions"><button type="button" class="outline" (click)="closeClosure()" [disabled]="closureSubmitting()">Cancelar</button><button type="submit" class="primary" [disabled]="closureSubmitting()" [attr.aria-busy]="closureSubmitting()">{{closureSubmitting()?'Enviando…':'Registrar y finalizar'}}</button></div></form></section></div>}
 @if(viewedReport();as v){<div class="overlay"><section class="modal" role="dialog" aria-modal="true" aria-label="Informe de cierre registrado"><h2>Informe · {{studentLabel(v.session)}}</h2><p class="muted">{{subjectName(v.session.subjectId)}} · {{formatDateTime(v.session.startAt)}}</p>@switch(v.state){@case('loading'){<p>Cargando informe…</p>}@case('error'){<p role="alert" class="error-text">{{v.error}}</p>}@default{@if(v.report;as r){<dl class="report-view"><dt>Temas abordados</dt><dd>{{r.topics}}</dd><dt>Dificultades identificadas</dt><dd>{{r.obstacles}}</dd><dt>Actividades sugeridas</dt><dd>{{r.suggestedActivities}}</dd><dt>Grado de comprensión</dt><dd>{{r.comprehension}}</dd><dt>Requiere continuidad</dt><dd>{{r.continuityRequired?'Sí':'No'}}</dd><dt>Registrado</dt><dd>{{formatDateTime(r.recordedAt)}}</dd></dl>}}}<div class="row-actions"><button type="button" class="primary" (click)="viewedReport.set(null)">Cerrar</button></div></section></div>}

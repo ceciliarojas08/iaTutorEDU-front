@@ -659,3 +659,102 @@ footer {
         white-space: pre-wrap;
     }
 }
+
+// --- CRM y Soporte/SLA del Asesor Académico ---
+
+.crm-search-form {
+    margin-top: 14px;
+}
+
+.crm-status-form {
+    display: grid;
+    gap: 14px;
+    margin-top: 14px;
+}
+
+.crm-form-grid {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(260px, 1.5fr);
+    gap: 14px;
+}
+
+@media (max-width: 750px) {
+    .crm-form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.warn-note {
+    margin: 12px 0 4px;
+    padding: 10px 13px;
+    border-radius: 8px;
+    background: var(--orange-soft);
+    color: var(--orange);
+}
+
+.advisor-assign-box {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+
+    h3 {
+        margin: 0 0 6px;
+        font-size: 14px;
+    }
+
+    .inline-form {
+        margin-top: 12px;
+    }
+}
+
+.pill-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+}
+
+.block-meta {
+    display: block;
+    margin-top: 4px;
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.link-btn {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--primary);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.ticket-desc-cell {
+    max-width: 360px;
+}
+
+.ticket-desc {
+    margin: 0;
+    font-size: 13px;
+    white-space: pre-wrap;
+}
+
+.ticket-reply-preview {
+    margin-top: 6px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    background: var(--surface-muted);
+    color: var(--text-secondary);
+    font-size: 12px;
+    white-space: pre-wrap;
+}
+
+.sla-stats-grid {
+    margin-top: 16px;
+}
+
