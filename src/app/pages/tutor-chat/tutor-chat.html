@@ -10,10 +10,6 @@
       <p>Un espacio para preguntar, aprender y practicar a tu ritmo.</p>
     </div>
 
-    <div class="assistant-status pending-status">
-  <span class="status-dot"></span>
-  Interfaz de desarrollo
-</div>
     <div class="call-actions"><button type="button" (click)="openCall()">▣ Videollamada de prueba</button><a routerLink="/reservar-tutoria">Tutor humano →</a></div>
 
   </section>
@@ -158,11 +154,6 @@
           <span>Tu acompañante académico</span>
         </div>
 
-        <div class="chat-header-actions pending-status">
-  <span class="status-dot"></span>
-  <span>Pendiente de conexión</span>
-</div>
-
       </div>
 
 
@@ -220,16 +211,22 @@
 
             @for (message of messages(); track message.id) {
 
-              <div class="message-row user-row">
+              <div class="message-row" [class.user-row]="message.role === 'user'">
 
-                <div class="message-avatar">ES</div>
+                <div class="message-avatar">{{ message.role === 'user' ? 'ES' : 'IA' }}</div>
 
                 <div class="message-content">
-                  <div class="message-author">Tú</div>
+                  <div class="message-author">{{ message.role === 'user' ? 'Tú' : 'Tutor IA' }}</div>
 
-                  <div class="message-bubble user-bubble">
-                    {{ message.content }}
-                  </div>
+                  @if (message.role === 'assistant') {
+                    <div class="message-bubble markdown-body" [innerHTML]="message.content | markdown"></div>
+                  } @else {
+                    <div class="message-bubble user-bubble">{{ message.content }}</div>
+                  }
+
+                  @if (message.escalate) {
+                    <div class="call-actions"><a routerLink="/reservar-tutoria">Hablar con un tutor →</a></div>
+                  }
                 </div>
 
               </div>
@@ -240,11 +237,17 @@
 
         }
 
-        @if (connectionNotice()) {
-          <div class="connection-notice">
+        @if (sending()) {
+          <div class="connection-notice" role="status">
+            <span>✧</span>
+            El Tutor IA está escribiendo...
+          </div>
+        }
+
+        @if (errorNotice()) {
+          <div class="connection-notice" role="alert">
             <span>ⓘ</span>
-            Tu mensaje se muestra en esta vista de desarrollo.
-            La conexión con el agente de IA todavía está pendiente.
+            {{ errorNotice() }}
           </div>
         }
 
@@ -294,7 +297,7 @@
           <button
             class="send-button"
             type="submit"
-            [disabled]="!draft().trim()"
+            [disabled]="!draft().trim() || sending()"
             aria-label="Enviar mensaje">
 
             ↑

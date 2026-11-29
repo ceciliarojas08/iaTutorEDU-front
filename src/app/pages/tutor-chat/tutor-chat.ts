@@ -1,14 +1,18 @@
 import { VideoCall } from '../../shared/components/video-call/video-call';
 import { AuthService } from '../../core/services/auth.service';
+import { TutorIaService } from '../../core/services/tutor-ia.service';
+import { HttpErrorResponse } from '@angular/common/http';
 
+import { MarkdownPipe } from '../../shared/pipes/markdown.pipe';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 interface ChatMessage {
   id: string;
-  role: 'user';
+  role: 'user' | 'assistant';
   content: string;
   createdAt: number;
+  escalate?: boolean;
 }
 
 interface ChatConversation {
@@ -16,11 +20,13 @@ interface ChatConversation {
   title: string;
   updatedAt: number;
   messages: ChatMessage[];
+  // Identificador de la conversación en el agente de IA.
+  agentId?: string;
 }
 
 @Component({
   selector: 'app-tutor-chat',
-  imports: [RouterLink, VideoCall],
+  imports: [RouterLink, VideoCall, MarkdownPipe],
   templateUrl: './tutor-chat.html',
   styleUrl: './tutor-chat.scss'
 })
@@ -33,6 +39,7 @@ export class TutorChat {
   // CLAVES DE ALMACENAMIENTO
 
   private readonly auth = inject(AuthService);
+  private readonly tutorIa = inject(TutorIaService);
   private readonly storageKey = this.auth.scoped('iatutoredu_chat_history_v1');
 
   private readonly selectedConversationKey =
@@ -97,7 +104,9 @@ export class TutorChat {
 
   // OTROS ESTADOS
 
-  protected connectionNotice = signal(false);
+  protected sending = signal(false);
+
+  protected errorNotice = signal('');
 
   protected selectedFileName = signal('');
 
@@ -126,19 +135,6 @@ export class TutorChat {
       description: 'Necesito ayuda personalizada.'
     }
   ];
-
-
-  // INICIALIZAR EL COMPONENTE
-
-  constructor() {
-
-    const conversation = this.currentConversation();
-
-    this.connectionNotice.set(
-      (conversation?.messages.length ?? 0) > 0
-    );
-
-  }
 
 
   // RECUPERAR CONVERSACIÓN SELECCIONADA
@@ -298,7 +294,7 @@ export class TutorChat {
 
       this.draft.set('');
 
-      this.connectionNotice.set(false);
+      this.errorNotice.set('');
 
       this.selectedFileName.set('');
 
@@ -327,7 +323,7 @@ export class TutorChat {
 
     this.draft.set('');
 
-    this.connectionNotice.set(false);
+    this.errorNotice.set('');
 
     this.selectedFileName.set('');
 
@@ -342,13 +338,7 @@ export class TutorChat {
 
     this.currentConversationId.set(id);
 
-    const conversation = this.conversations().find(
-      item => item.id === id
-    );
-
-    this.connectionNotice.set(
-      (conversation?.messages.length ?? 0) > 0
-    );
+    this.errorNotice.set('');
 
     this.draft.set('');
 
@@ -375,9 +365,7 @@ export class TutorChat {
         nextConversation?.id ?? null
       );
 
-      this.connectionNotice.set(
-        (nextConversation?.messages.length ?? 0) > 0
-      );
+      this.errorNotice.set('');
 
     }
 
@@ -430,7 +418,7 @@ export class TutorChat {
 
     const content = this.draft().trim();
 
-    if (!content) {
+    if (!content || this.sending()) {
       return;
     }
 
@@ -510,9 +498,71 @@ export class TutorChat {
 
     this.selectedFileName.set('');
 
-    this.connectionNotice.set(true);
-
     this.saveConversations();
+
+    this.askTutor(updatedConversation, content);
+
+  }
+
+
+  // PEDIR RESPUESTA AL AGENTE DE IA
+
+  private askTutor(conversation: ChatConversation, question: string): void {
+
+    this.sending.set(true);
+
+    this.errorNotice.set('');
+
+    this.tutorIa.sendMessage(question, conversation.agentId ?? null).subscribe({
+
+      next: response => {
+
+        const reply: ChatMessage = {
+          id: this.createId(),
+          role: 'assistant',
+          content: response.respuesta,
+          createdAt: Date.now(),
+          escalate: response.escalar_a_humano
+        };
+
+        // Se actualiza por id: el alumno pudo cambiar de chat mientras esperaba.
+        this.conversations.update(current =>
+          current.map(item =>
+            item.id === conversation.id
+              ? {
+                  ...item,
+                  agentId: response.id_historial,
+                  updatedAt: reply.createdAt,
+                  messages: [...item.messages, reply]
+                }
+              : item
+          )
+        );
+
+        this.saveConversations();
+
+        this.sending.set(false);
+
+      },
+
+      error: (error: HttpErrorResponse) => {
+
+        this.errorNotice.set(
+          error.status === 0
+            ? 'No hay conexión con el Tutor IA. Verifica que el agente esté encendido.'
+            : `El Tutor IA no pudo responder (error ${error.status}).`
+        );
+
+        // Se devuelve la pregunta al cuadro de texto para poder reintentar.
+        if (this.currentConversationId() === conversation.id && !this.draft()) {
+          this.draft.set(question);
+        }
+
+        this.sending.set(false);
+
+      }
+
+    });
 
   }
 

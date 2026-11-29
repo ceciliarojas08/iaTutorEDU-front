@@ -24,8 +24,11 @@ export const appConfig: ApplicationConfig = {
       // Si el callback de Auth0 falla, volver a la vista de acceso para mostrar `error$`.
       errorPath: '/login',
       httpInterceptor: {
-        // Solo se adjunta el Access Token a nuestra API para evitar fugas a terceros.
-        allowedList: [{ uri: `${environment.apiBaseUrl}/*` }],
+        // Solo se adjunta el Access Token a nuestras APIs para evitar fugas a terceros.
+        allowedList: [
+          { uri: `${environment.apiBaseUrl}/*` },
+          { uri: `${environment.agenteBaseUrl}/*` },
+        ],
       },
     }),
   ],
