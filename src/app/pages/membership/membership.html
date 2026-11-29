@@ -15,44 +15,93 @@
     </div>
   </section>
 
-  <section class="current-membership">
-    <div class="current-info">
-      <div class="current-icon">
-        <span>✦</span>
-      </div>
+  <!-- ================= MEMBRESÍA ACTUAL ================= -->
+  <section class="current-membership" [attr.aria-busy]="subscription().state === 'loading'">
+    @switch (subscription().state) {
+      @case ('loading') {
+        <div class="current-info">
+          <div class="current-icon"><span>✦</span></div>
+          <div>
+            <span class="section-label">TU MEMBRESÍA ACTUAL</span>
+            <h2>Cargando…</h2>
+            <p>Consultando el estado de tu membresía.</p>
+          </div>
+        </div>
+      }
 
-      <div>
-        <span class="section-label">TU MEMBRESÍA ACTUAL</span>
-        <h2>Sin suscripción</h2>
-        <p>
-          Puedes explorar el monedero digital en la modalidad bajo demanda.
-        </p>
-      </div>
-    </div>
+      @case ('error') {
+        <div class="current-info">
+          <div class="current-icon"><span>!</span></div>
+          <div>
+            <span class="section-label">TU MEMBRESÍA ACTUAL</span>
+            <h2>No disponible</h2>
+            <p role="alert">{{ subscription().error }}</p>
+          </div>
+        </div>
+        <button type="button" class="retry-button" (click)="loadSubscription()">Reintentar</button>
+      }
 
-    <div class="membership-status">
-      <span class="status-dot"></span>
-      <span>Sin suscripción</span>
-    </div>
+      @case ('ready') {
+        @if (subscription().data?.active) {
+          <div class="current-info">
+            <div class="current-icon"><span>✦</span></div>
+            <div>
+              <span class="section-label">TU MEMBRESÍA ACTUAL</span>
+              <h2>{{ subscription().data?.membershipName || 'Membresía activa' }}</h2>
+              <p>Tu membresía está vigente hasta el {{ formatDate(subscription().data?.expiresAt) }}.</p>
+            </div>
+          </div>
 
-    <div class="current-details">
-      <div>
-        <span>Tipo de plan</span>
-        <strong>Bajo demanda</strong>
-      </div>
+          <div class="membership-status">
+            <span class="status-dot"></span>
+            <span>Activa</span>
+          </div>
 
-      <div>
-        <span>Costo</span>
-        <strong>Por consumo</strong>
-      </div>
+          <div class="current-details">
+            <div>
+              <span>Plan</span>
+              <strong>{{ subscription().data?.membershipName || '—' }}</strong>
+            </div>
 
-      <div>
-        <span>Renovación</span>
-        <strong>No aplica</strong>
-      </div>
-    </div>
+            <div>
+              <span>Vence</span>
+              <strong>{{ formatDate(subscription().data?.expiresAt) }}</strong>
+            </div>
+
+            <div>
+              <span>Costo</span>
+              <strong>
+                @if (activePlan(); as plan) {
+                  {{ formatMoney(plan.price) }} · {{ durationLabel(plan.durationDays) }}
+                } @else {
+                  —
+                }
+              </strong>
+            </div>
+          </div>
+        } @else {
+          <div class="current-info">
+            <div class="current-icon"><span>◈</span></div>
+            <div>
+              <span class="section-label">TU MEMBRESÍA ACTUAL</span>
+              <h2>Sin suscripción activa</h2>
+              <p>
+                Puedes usar tu <a routerLink="/monedero">monedero digital</a> en la
+                modalidad bajo demanda o contratar uno de los planes disponibles.
+              </p>
+            </div>
+          </div>
+
+          <div class="membership-status inactive">
+            <span class="status-dot"></span>
+            <span>Sin suscripción</span>
+          </div>
+        }
+      }
+    }
   </section>
 
+  <!-- ================= PLANES ================= -->
   <section class="plans-section">
 
     <div class="section-heading">
@@ -60,7 +109,7 @@
         <span class="eyebrow">OPCIONES DISPONIBLES</span>
         <h2>Elige tu plan</h2>
         <p>
-          Consulta las características de cada opción.
+          Precios y duración vigentes. El pago se realiza con tarjeta en la página segura de Stripe.
         </p>
       </div>
     </div>
@@ -97,79 +146,78 @@
       </div>
     }
 
-    <div class="plans-grid">
-
-      @for (plan of plans; track plan.id) {
-        <article
-          class="plan-card"
-          [class.featured]="plan.id === 'plus'"
-          [class.active]="isCurrentPlan(plan.id)"
-          [class.selected]="isProcessing(plan.id)">
-
-          @if (plan.label) {
-            <div class="plan-badge">
-              {{ plan.label }}
-            </div>
-          }
-
-          <div class="plan-card-header">
-            <div class="plan-icon">
-              @if (plan.id === 'basico') {
-                <span>◈</span>
-              } @else if (plan.id === 'plus') {
-                <span>✦</span>
-              } @else {
-                <span>♛</span>
-              }
-            </div>
-
-            @if (isCurrentPlan(plan.id)) {
-              <span class="current-tag">Actual</span>
-            }
-          </div>
-
-          <h3>{{ plan.name }}</h3>
-
-          <p class="plan-description">
-            {{ plan.description }}
-          </p>
-
-          <div class="plan-price">
-            <strong>{{ plan.price }}</strong>
-            <span>{{ plan.period }}</span>
-          </div>
-
-          <div class="plan-divider"></div>
-
-          <h4>¿Qué incluye?</h4>
-
-          <ul class="features-list">
-            @for (feature of plan.features; track feature) {
-              <li>
-                <span class="check-icon">✓</span>
-                <span>{{ feature }}</span>
-              </li>
-            }
-          </ul>
-
-          <button
-            type="button"
-            class="plan-button"
-            [class.selected-button]="isProcessing(plan.id)"
-            [disabled]="processingPlan() !== null || isCurrentPlan(plan.id)"
-            [attr.aria-busy]="isProcessing(plan.id)"
-            (click)="purchase(plan)">
-
-            {{ getPlanButtonLabel(plan) }}
-
-          </button>
-
-        </article>
+    @switch (catalog().state) {
+      @case ('loading') {
+        <div class="payment-empty" aria-busy="true">
+          <div class="empty-icon">✦</div>
+          <strong>Cargando planes…</strong>
+        </div>
       }
 
-    </div>
+      @case ('error') {
+        <div class="payment-empty" role="alert">
+          <div class="empty-icon">!</div>
+          <strong>No se pudieron cargar los planes</strong>
+          <p>{{ catalog().error }}</p>
+          <button type="button" class="retry-button" (click)="loadCatalog()">Reintentar</button>
+        </div>
+      }
+
+      @case ('ready') {
+        <div class="plans-grid">
+          @for (plan of catalog().data ?? []; track plan.id) {
+            <article
+              class="plan-card"
+              [class.active]="isCurrentPlan(plan)"
+              [class.selected]="isProcessing(plan)">
+
+              <div class="plan-card-header">
+                <div class="plan-icon">
+                  <span>✦</span>
+                </div>
+
+                @if (isCurrentPlan(plan)) {
+                  <span class="current-tag">Actual</span>
+                }
+              </div>
+
+              <h3>{{ plan.name }}</h3>
+
+              <p class="plan-description">
+                Acceso durante {{ plan.durationDays }} {{ plan.durationDays === 1 ? 'día' : 'días' }}.
+              </p>
+
+              <div class="plan-price">
+                <strong>{{ formatMoney(plan.price) }}</strong>
+                <span>{{ durationLabel(plan.durationDays) }}</span>
+              </div>
+
+              <button
+                type="button"
+                class="plan-button"
+                [class.selected-button]="isProcessing(plan)"
+                [disabled]="processingPlan() !== null || isCurrentPlan(plan)"
+                [attr.aria-busy]="isProcessing(plan)"
+                (click)="purchase(plan)">
+
+                {{ getPlanButtonLabel(plan) }}
+
+              </button>
+
+            </article>
+          } @empty {
+            <div class="payment-empty">
+              <div class="empty-icon">◈</div>
+              <strong>No hay planes disponibles por ahora</strong>
+              <p>Mientras tanto, puedes usar tu monedero digital en la modalidad bajo demanda.</p>
+            </div>
+          }
+        </div>
+      }
+    }
   </section>
 
+  <!-- ================= PAGOS ================= -->
   <section class="payment-section">
 
     <div class="section-heading">
@@ -198,7 +246,7 @@
 
         <div class="payment-empty">
           <div class="empty-icon">＋</div>
-          <strong>No tienes métodos de pago registrados</strong>
+          <strong>Pagos con tarjeta mediante Stripe</strong>
           <p>
             Los datos de tu tarjeta se capturan directamente en la página
             segura de Stripe; iaTutorEDU no los almacena.
@@ -206,7 +254,7 @@
         </div>
       </article>
 
-      <article class="payment-card history-card">
+      <article class="payment-card history-card" [attr.aria-busy]="history().state === 'loading'">
         <div class="payment-card-heading">
           <div class="payment-icon">
             <span>◷</span>
@@ -218,31 +266,51 @@
           </div>
         </div>
 
-        @if (paymentHistory.length > 0) {
-          <div class="payment-list">
-            @for (payment of paymentHistory; track payment.id) {
-              <div class="payment-row">
-                <div>
-                  <strong>{{ payment.concept }}</strong>
-                  <span>{{ payment.date }}</span>
-                </div>
+        @switch (history().state) {
+          @case ('loading') {
+            <div class="payment-empty">
+              <div class="empty-icon">◷</div>
+              <strong>Cargando historial…</strong>
+            </div>
+          }
 
-                <div class="payment-amount">
-                  <strong>{{ payment.amount }}</strong>
-                  <span>{{ payment.status }}</span>
+          @case ('error') {
+            <div class="payment-empty" role="alert">
+              <div class="empty-icon">!</div>
+              <strong>No se pudo cargar el historial</strong>
+              <p>{{ history().error }}</p>
+              <button type="button" class="retry-button" (click)="loadHistory()">Reintentar</button>
+            </div>
+          }
+
+          @case ('ready') {
+            <div class="payment-list">
+              @for (payment of history().data ?? []; track payment.id) {
+                <div class="payment-row">
+                  <div>
+                    <strong>{{ paymentConcept(payment) }}</strong>
+                    <span>{{ formatDateTime(payment.paidAt) }} · {{ methodLabel(payment.method) }}</span>
+                  </div>
+
+                  <div class="payment-amount">
+                    <strong>{{ formatMoney(payment.amount, payment.currency) }}</strong>
+                    <span class="payment-status" [attr.data-status]="payment.status">
+                      {{ statusLabel(payment.status) }}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            }
-          </div>
-        } @else {
-          <div class="payment-empty">
-            <div class="empty-icon">▤</div>
-            <strong>No hay pagos registrados</strong>
-            <p>
-              Cuando realices un pago, podrás consultar aquí los detalles
-              de tus movimientos.
-            </p>
-          </div>
+              } @empty {
+                <div class="payment-empty">
+                  <div class="empty-icon">▤</div>
+                  <strong>No hay pagos registrados</strong>
+                  <p>
+                    Cuando realices un pago, podrás consultar aquí los detalles
+                    de tus movimientos.
+                  </p>
+                </div>
+              }
+            </div>
+          }
         }
       </article>
 

@@ -10,10 +10,20 @@ import {
   describeCheckoutError,
   safeCheckoutUrl,
 } from '../../core/services/payment-checkout.service';
+import {
+  MyWallet,
+  StudentFinanceService,
+  describeFinanceError,
+  formatDateTime,
+  formatMoney,
+} from '../../core/services/student-finance.service';
+
+type LoadState = 'loading' | 'ready' | 'error';
 
 @Component({ selector: 'app-wallet', imports: [FormsModule, RouterLink], templateUrl: './wallet.html', styleUrl: './wallet.scss' })
 export class Wallet {
   private readonly payments = inject(PaymentCheckoutService);
+  private readonly finance = inject(StudentFinanceService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly minAmount = MIN_WALLET_TOPUP_MXN;
@@ -22,13 +32,47 @@ export class Wallet {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
 
+  // Consulta del monedero (independiente del formulario de recarga: si falla, recargar sigue disponible).
+  protected readonly walletState = signal<LoadState>('loading');
+  protected readonly wallet = signal<MyWallet | null>(null);
+  protected readonly walletError = signal('');
+  protected readonly formatMoney = formatMoney;
+  protected readonly formatDateTime = formatDateTime;
+  /** El signo lo da `type`; se muestra el valor absoluto por si el backend envía cargos negativos. */
+  protected readonly abs = Math.abs;
+
+  constructor() {
+    this.loadWallet();
+  }
+
   /**
    * Si el usuario vuelve desde Stripe con el botón "Atrás", el navegador puede restaurar
-   * la página desde bfcache con el botón aún bloqueado; se reinicia el estado.
+   * la página desde bfcache con el botón aún bloqueado; se reinicia el estado y se refresca el saldo.
    */
   @HostListener('window:pageshow', ['$event'])
   protected onPageShow(event: PageTransitionEvent): void {
-    if (event.persisted) this.busy.set(false);
+    if (event.persisted) {
+      this.busy.set(false);
+      this.loadWallet();
+    }
+  }
+
+  protected loadWallet(): void {
+    this.walletState.set('loading');
+    this.walletError.set('');
+    this.finance
+      .getMyWallet()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (wallet) => {
+          this.wallet.set({ ...wallet, movements: wallet.movements ?? [] });
+          this.walletState.set('ready');
+        },
+        error: (err: unknown) => {
+          this.walletError.set(describeFinanceError(err, 'tu monedero'));
+          this.walletState.set('error');
+        },
+      });
   }
 
   private validate(amount: number | null): string | null {

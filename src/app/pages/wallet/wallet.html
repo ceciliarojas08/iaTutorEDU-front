@@ -3,10 +3,22 @@
   <h1>Monedero digital</h1>
   <p>Modalidad bajo demanda para tutorías sin suscripción vigente.</p>
 
-  <article class="panel balance">
-    <small>Saldo del monedero</small>
-    <h2>Se actualiza al confirmar tu pago</h2>
-    <span>Cuando Stripe confirma una recarga, el saldo se acredita automáticamente en tu cuenta.</span>
+  <article class="panel balance" [attr.aria-busy]="walletState() === 'loading'">
+    <small>Saldo disponible</small>
+    @switch (walletState()) {
+      @case ('loading') {
+        <h2 class="placeholder">Cargando saldo…</h2>
+      }
+      @case ('ready') {
+        <h2>{{ formatMoney(wallet()?.balance, wallet()?.currency) }}</h2>
+        <span>Las recargas con tarjeta se acreditan automáticamente al confirmarse el pago.</span>
+      }
+      @case ('error') {
+        <h2 class="placeholder">Saldo no disponible</h2>
+        <p class="error" role="alert">{{ walletError() }}</p>
+        <button type="button" class="secondary" (click)="loadWallet()">Reintentar</button>
+      }
+    }
   </article>
 
   <article class="panel">
@@ -37,5 +49,34 @@
       <p class="error" role="alert">{{ error() }}</p>
     }
     <a routerLink="/reservar-tutoria">Consultar tutorías →</a>
+  </article>
+
+  <article class="panel" [attr.aria-busy]="walletState() === 'loading'">
+    <h2>Movimientos</h2>
+    @switch (walletState()) {
+      @case ('loading') {
+        <p>Cargando movimientos…</p>
+      }
+      @case ('error') {
+        <p>No se pudieron cargar tus movimientos.</p>
+      }
+      @case ('ready') {
+        @for (m of wallet()?.movements ?? []; track m.id) {
+          <div class="line">
+            <span class="movement">
+              <span class="tag" [class.credit]="m.type === 'ABONO'" [class.debit]="m.type === 'CARGO'">
+                {{ m.type === 'ABONO' ? 'Abono' : 'Cargo' }}
+              </span>
+              <small>{{ formatDateTime(m.date) }}</small>
+            </span>
+            <strong [class.credit]="m.type === 'ABONO'" [class.debit]="m.type === 'CARGO'">
+              {{ m.type === 'ABONO' ? '+' : '−' }}{{ formatMoney(abs(m.amount), wallet()?.currency) }}
+            </strong>
+          </div>
+        } @empty {
+          <p>Aún no tienes movimientos.</p>
+        }
+      }
+    }
   </article>
 </section>
