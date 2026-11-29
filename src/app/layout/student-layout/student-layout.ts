@@ -107,7 +107,7 @@ export class StudentLayout {
 
   private readonly searchItems: SearchItem[] = [
     {label:'Diagnóstico inicial',description:'Evaluación de conocimientos',path:'/diagnostico',icon:'☑',keywords:'diagnóstico prueba nivel'},
-    {label:'Monedero digital',description:'Saldo de prueba bajo demanda',path:'/monedero',icon:'$',keywords:'saldo pago monedero'},
+    {label:'Monedero digital',description:'Recarga tu saldo con tarjeta',path:'/monedero',icon:'$',keywords:'saldo pago monedero'},
 
     {
       label: 'Panel principal',
@@ -311,6 +311,8 @@ export class StudentLayout {
       '/dashboard': 'Panel principal',
       '/diagnostico': 'Diagnóstico inicial',
       '/monedero': 'Monedero digital',
+      '/pagos/exito': 'Pago recibido',
+      '/pagos/cancelado': 'Pago cancelado',
       '/tutor-ia': 'Tutor IA',
       '/plan-estudio': 'Mi plan de estudio',
       '/ejercicios': 'Ejercicios',

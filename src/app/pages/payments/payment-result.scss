@@ -1,0 +1,103 @@
+// Estilos compartidos por /pagos/exito y /pagos/cancelado (mismo lenguaje visual que Monedero).
+:host {
+  display: block;
+}
+
+.page {
+  max-width: 720px;
+  display: grid;
+  gap: 16px;
+}
+
+.eyebrow {
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+h1 {
+  font-size: 32px;
+  letter-spacing: -1px;
+  margin: 0;
+}
+
+h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+p,
+small {
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: 1.6;
+}
+
+.panel {
+  display: grid;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px;
+}
+
+.result {
+  background: linear-gradient(120deg, var(--hero-start), var(--hero-end));
+}
+
+.result-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 24px;
+  font-weight: 800;
+  background: var(--green-soft);
+  color: var(--green);
+
+  &.cancelled {
+    background: var(--orange-soft);
+    color: var(--orange);
+  }
+}
+
+.reference {
+  font-size: 12px;
+  color: var(--text-muted);
+
+  code {
+    word-break: break-all;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 16px;
+  border-radius: 9px;
+  font-weight: 650;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.primary {
+  background: var(--primary-button);
+  color: white;
+}
+
+.secondary {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--primary);
+}

@@ -19,6 +19,8 @@ import { Staff } from './pages/staff/staff';
 import { Diagnostic } from './pages/diagnostic/diagnostic';
 import { Wallet } from './pages/wallet/wallet';
 import { Admin } from './pages/admin/admin';
+import { PaymentSuccess } from './pages/payments/payment-success';
+import { PaymentCancelled } from './pages/payments/payment-cancelled';
 import { roleGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
@@ -44,6 +46,9 @@ export const routes: Routes = [
     children: [
       {path:'diagnostico',component:Diagnostic,title:'Diagnóstico | iaTutorEDU'},
       {path:'monedero',component:Wallet,title:'Monedero digital | iaTutorEDU'},
+      // Retorno de Stripe Checkout. Heredan roleGuard('ESTUDIANTE') del layout (canActivate + canActivateChild).
+      {path:'pagos/exito',component:PaymentSuccess,title:'Pago recibido | iaTutorEDU'},
+      {path:'pagos/cancelado',component:PaymentCancelled,title:'Pago cancelado | iaTutorEDU'},
 
       {
         path: 'dashboard',

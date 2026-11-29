@@ -1,1 +1,41 @@
-<section class="page"><span class="eyebrow">TU CUENTA · ON-DEMAND</span><h1>Monedero digital</h1><p>Modalidad bajo demanda para tutorías sin suscripción vigente.</p><article class="panel balance"><small>Saldo ficticio disponible</small><h2>${{balance.toFixed(2)}} MXN</h2><span>No representa dinero real.</span></article><article class="panel"><h2>Simular abono</h2><form (ngSubmit)="add()"><label>Monto en MXN <input name="amount" type="number" min="1" max="10000" step="0.01" [(ngModel)]="amount" required></label><button class="primary" type="submit">Añadir saldo de prueba</button></form>@if(notice()){<p role="status">{{notice()}}</p>}<p>Los cobros por minuto, retenciones y métodos de pago requieren integración con la pasarela y el backend.</p><a routerLink="/reservar-tutoria">Consultar tutorías →</a></article><article class="panel"><h2>Movimientos de prueba</h2>@for(m of movements();track m.id){<div class="line"><span>Abono simulado · {{m.date}}</span><strong>+${{m.amount.toFixed(2)}}</strong></div>}@empty{<p>Sin movimientos registrados.</p>}</article></section>
+<section class="page">
+  <span class="eyebrow">TU CUENTA · ON-DEMAND</span>
+  <h1>Monedero digital</h1>
+  <p>Modalidad bajo demanda para tutorías sin suscripción vigente.</p>
+
+  <article class="panel balance">
+    <small>Saldo del monedero</small>
+    <h2>Se actualiza al confirmar tu pago</h2>
+    <span>Cuando Stripe confirma una recarga, el saldo se acredita automáticamente en tu cuenta.</span>
+  </article>
+
+  <article class="panel">
+    <h2>Recargar saldo</h2>
+    <p>Serás redirigido a la página segura de Stripe para completar el pago con tarjeta.</p>
+    <form (ngSubmit)="topUp()" novalidate>
+      <label>
+        Monto en MXN
+        <input
+          name="amount"
+          type="number"
+          inputmode="decimal"
+          [min]="minAmount"
+          [max]="maxAmount"
+          step="0.01"
+          [(ngModel)]="amount"
+          [disabled]="busy()"
+          required
+          aria-describedby="amount-help"
+        />
+      </label>
+      <button class="primary" type="submit" [disabled]="busy()">
+        {{ busy() ? 'Redirigiendo a Stripe…' : 'Recargar con tarjeta' }}
+      </button>
+    </form>
+    <small id="amount-help">Recarga mínima: ${{ minAmount.toFixed(2) }} MXN.</small>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <a routerLink="/reservar-tutoria">Consultar tutorías →</a>
+  </article>
+</section>

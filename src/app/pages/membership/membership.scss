@@ -627,3 +627,20 @@
     padding: 17px;
   }
 }
+
+.notice-error {
+  color: var(--danger);
+
+  .notice-icon {
+    background: var(--danger);
+    color: white;
+  }
+}
+
+.plan-button:disabled {
+  cursor: not-allowed;
+}
+
+.plan-button[aria-busy='true'] {
+  cursor: progress;
+}

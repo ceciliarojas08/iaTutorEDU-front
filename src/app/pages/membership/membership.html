@@ -65,8 +65,24 @@
       </div>
     </div>
 
+    @if (error()) {
+      <div class="notice notice-error" role="alert">
+        <span class="notice-icon">!</span>
+
+        <p>{{ error() }}</p>
+
+        <button
+          type="button"
+          class="close-notice"
+          (click)="clearNotice()"
+          aria-label="Cerrar aviso">
+          ×
+        </button>
+      </div>
+    }
+
     @if (notice()) {
-      <div class="notice">
+      <div class="notice" role="status">
         <span class="notice-icon">i</span>
 
         <p>{{ notice() }}</p>
@@ -88,7 +104,7 @@
           class="plan-card"
           [class.featured]="plan.id === 'plus'"
           [class.active]="isCurrentPlan(plan.id)"
-          [class.selected]="isSelectedPlan(plan.id)">
+          [class.selected]="isProcessing(plan.id)">
 
           @if (plan.label) {
             <div class="plan-badge">
@@ -139,9 +155,10 @@
           <button
             type="button"
             class="plan-button"
-            [class.selected-button]="isSelectedPlan(plan.id)"
-            [disabled]="isSelectedPlan(plan.id)"
-            (click)="selectPlan(plan)">
+            [class.selected-button]="isProcessing(plan.id)"
+            [disabled]="processingPlan() !== null || isCurrentPlan(plan.id)"
+            [attr.aria-busy]="isProcessing(plan.id)"
+            (click)="purchase(plan)">
 
             {{ getPlanButtonLabel(plan) }}
 
@@ -183,8 +200,8 @@
           <div class="empty-icon">＋</div>
           <strong>No tienes métodos de pago registrados</strong>
           <p>
-            Esta opción estará disponible cuando se integre el servicio
-            de pagos.
+            Los datos de tu tarjeta se capturan directamente en la página
+            segura de Stripe; iaTutorEDU no los almacena.
           </p>
         </div>
       </article>
@@ -238,9 +255,9 @@
     <div>
       <strong>Información importante</strong>
       <p>
-        Esta sección forma parte del prototipo de iaTutorEDU. La selección
-        de planes es únicamente demostrativa: todavía no se procesan pagos
-        ni se registran tarjetas.
+        Los pagos se procesan con Stripe. Al contratar un plan serás
+        redirigido a su página segura y tu membresía se activa
+        automáticamente cuando Stripe confirma el pago.
       </p>
     </div>
   </section>
