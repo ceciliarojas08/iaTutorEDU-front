@@ -85,3 +85,10 @@ button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 ::selection { background: var(--primary-soft); color: var(--primary); }
+
+/* Respuestas del Tutor IA (Markdown + KaTeX). Global porque el HTML entra por innerHTML. */
+.message-bubble.markdown-body { white-space: normal; overflow-wrap: anywhere; }
+.markdown-body > :first-child { margin-top: 0; }
+.markdown-body > :last-child { margin-bottom: 0; }
+.markdown-body pre, .markdown-body table, .markdown-body .katex-display { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.markdown-body th, .markdown-body td { border: 1px solid var(--border); padding: 4px 8px; }

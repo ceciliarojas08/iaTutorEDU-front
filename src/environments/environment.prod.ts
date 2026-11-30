@@ -3,6 +3,7 @@
 export const environment = {
   production: true,
   apiBaseUrl: 'https://<API_GATEWAY_DOMAIN>/api/v1',
+  agenteBaseUrl: 'https://<API_GATEWAY_DOMAIN>/api/v1/ia',
   auth0: {
     domain: '<AUTH0_PROD_DOMAIN>',
     clientId: '<AUTH0_PROD_CLIENT_ID>',
